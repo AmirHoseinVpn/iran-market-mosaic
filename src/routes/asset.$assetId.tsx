@@ -1,5 +1,13 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { AlertTriangle, ChevronLeft, Clock, GitCompareArrows, History, Info, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronLeft,
+  Clock,
+  GitCompareArrows,
+  History,
+  Info,
+  RefreshCw,
+} from "lucide-react";
 
 import {
   AssetIcon,
@@ -59,7 +67,10 @@ export const Route = createFileRoute("/asset/$assetId")({
     return {
       meta: asset
         ? pageMeta(`قیمت ${asset.name}`, `قیمت، نمودار و تاریخچهٔ ${asset.name} در بگوچند.`)
-        : [...pageMeta("دارایی پیدا نشد", "این دارایی در بگوچند وجود ندارد."), { name: "robots", content: "noindex" }],
+        : [
+            ...pageMeta("دارایی پیدا نشد", "این دارایی در بگوچند وجود ندارد."),
+            { name: "robots", content: "noindex" },
+          ],
     };
   },
   notFoundComponent: AssetNotFound,
@@ -70,7 +81,9 @@ function AssetNotFound() {
   return (
     <Container className="py-20 text-center">
       <h1 className="text-2xl font-bold">این دارایی پیدا نشد</h1>
-      <p className="mt-2 text-sm text-muted-foreground">نشانی را بررسی کنید یا از جستجو استفاده کنید.</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        نشانی را بررسی کنید یا از جستجو استفاده کنید.
+      </p>
       <Button asChild className="mt-6">
         <Link to="/">بازگشت به صفحهٔ اصلی</Link>
       </Button>
@@ -78,7 +91,15 @@ function AssetNotFound() {
   );
 }
 
-function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Card({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <section className="rounded-xl border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
@@ -107,7 +128,10 @@ function LoadingState() {
 
 function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-negative/40 bg-negative/8 p-6 text-center">
+    <div
+      role="alert"
+      className="rounded-xl border border-negative/40 bg-negative/8 p-6 text-center"
+    >
       <AlertTriangle className="mx-auto size-8 text-negative" aria-hidden="true" />
       <h2 className="mt-3 text-lg font-semibold">دریافت قیمت ناموفق بود</h2>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -158,8 +182,14 @@ function AssetPage() {
     { label: "واحد قیمت", value: asset.unit },
     ...(prices.length > 0
       ? [
-          { label: `بیشترین (${rangeLabel})`, value: `${formatNumber(Math.max(...prices))} ${asset.unit}` },
-          { label: `کمترین (${rangeLabel})`, value: `${formatNumber(Math.min(...prices))} ${asset.unit}` },
+          {
+            label: `بیشترین (${rangeLabel})`,
+            value: `${formatNumber(Math.max(...prices))} ${asset.unit}`,
+          },
+          {
+            label: `کمترین (${rangeLabel})`,
+            value: `${formatNumber(Math.min(...prices))} ${asset.unit}`,
+          },
         ]
       : []),
     ...asset.facts,
@@ -167,7 +197,10 @@ function AssetPage() {
 
   return (
     <Container className="py-6">
-      <nav aria-label="مسیر" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <nav
+        aria-label="مسیر"
+        className="mb-4 flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+      >
         <Link to="/" className="hover:text-foreground">
           خانه
         </Link>
@@ -229,11 +262,17 @@ function AssetPage() {
               )}
 
               {asset.status === "stale" && (
-                <div role="status" className="mt-4 flex gap-2 rounded-lg border border-gold/50 bg-gold/15 p-3 text-sm">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                <div
+                  role="status"
+                  className="mt-4 flex gap-2 rounded-lg border border-gold/50 bg-gold/15 p-3 text-sm"
+                >
+                  <AlertTriangle
+                    className="mt-0.5 size-4 shrink-0 text-warning"
+                    aria-hidden="true"
+                  />
                   <p>
-                    <strong className="font-semibold">این قیمت قدیمی است.</strong> مدتی است قیمت تازه‌ای دریافت نشده و
-                    رقم بالا آخرین قیمت ثبت‌شده است.
+                    <strong className="font-semibold">این قیمت قدیمی است.</strong> مدتی است قیمت
+                    تازه‌ای دریافت نشده و رقم بالا آخرین قیمت ثبت‌شده است.
                   </p>
                 </div>
               )}
@@ -291,9 +330,12 @@ function AssetPage() {
             <Card title="اطلاعات کلیدی">
               <dl className="grid gap-x-6 sm:grid-cols-2">
                 {facts.map((f) => (
-                  <div key={f.label} className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-b-0">
+                  <div
+                    key={f.label}
+                    className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-b-0"
+                  >
                     <dt className="text-muted-foreground">{f.label}</dt>
-                    <dd className="font-medium tabular-nums">{f.value}</dd>
+                    <dd className="font-medium">{f.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -328,8 +370,8 @@ function AssetPage() {
               <div className="flex gap-2 text-sm leading-7 text-muted-foreground">
                 <Info className="mt-1 size-4 shrink-0" aria-hidden="true" />
                 <p>
-                  این نسخه به منبع قیمتی وصل نیست و ارقام نمونه‌اند. در نسخهٔ بعد نام منبع، زمان دریافت و پیوند آن در
-                  همین بخش می‌آید.
+                  این نسخه به منبع قیمتی وصل نیست و ارقام نمونه‌اند. در نسخهٔ بعد نام منبع، زمان
+                  دریافت و پیوند آن در همین بخش می‌آید.
                 </p>
               </div>
             </Card>
@@ -342,7 +384,12 @@ function AssetPage() {
           <h2 className="text-sm font-semibold">پیش‌نمایش حالت‌های صفحه</h2>
           <DemoBadge label="فقط در نسخهٔ نمایشی" />
         </div>
-        <Segmented label="حالت صفحه" value={view} onChange={(v) => update({ view: v })} options={VIEWS} />
+        <Segmented
+          label="حالت صفحه"
+          value={view}
+          onChange={(v) => update({ view: v })}
+          options={VIEWS}
+        />
       </section>
     </Container>
   );

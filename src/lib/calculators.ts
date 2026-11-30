@@ -33,7 +33,11 @@ export interface ProfitLossResult {
   percent: number;
 }
 
-export function calcProfitLoss(buyPrice: number, currentPrice: number, quantity: number): ProfitLossResult {
+export function calcProfitLoss(
+  buyPrice: number,
+  currentPrice: number,
+  quantity: number,
+): ProfitLossResult {
   const cost = buyPrice * quantity;
   const value = currentPrice * quantity;
   const diff = value - cost;

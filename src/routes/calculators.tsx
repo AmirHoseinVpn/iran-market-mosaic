@@ -21,7 +21,10 @@ function parseSearch(search: Record<string, unknown>): { tab?: TabKey } {
 export const Route = createFileRoute("/calculators")({
   validateSearch: parseSearch,
   head: () => ({
-    meta: pageMeta("ماشین‌حساب‌ها", "تبدیل ارز و طلا به تومان، محاسبهٔ قیمت تمام‌شدهٔ طلا و سود و زیان در بگوچند."),
+    meta: pageMeta(
+      "ماشین‌حساب‌ها",
+      "تبدیل ارز و طلا به تومان، محاسبهٔ قیمت تمام‌شدهٔ طلا و سود و زیان در بگوچند.",
+    ),
   }),
   component: CalculatorsPage,
 });
@@ -51,7 +54,7 @@ function NumberField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={invalid}
-          className="h-11 bg-card pe-16 tabular-nums"
+          className="h-11 bg-card pe-16"
         />
         {suffix && (
           <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
@@ -64,11 +67,21 @@ function NumberField({
   );
 }
 
-function Result({ label, value, unit, strong }: { label: string; value: number | null; unit: string; strong?: boolean }) {
+function Result({
+  label,
+  value,
+  unit,
+  strong,
+}: {
+  label: string;
+  value: number | null;
+  unit: string;
+  strong?: boolean;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b py-2.5 last:border-b-0">
       <span className={strong ? "font-semibold" : "text-sm text-muted-foreground"}>{label}</span>
-      <span className={strong ? "text-xl font-extrabold tabular-nums" : "font-medium tabular-nums"}>
+      <span className={strong ? "text-xl font-extrabold" : "font-medium"}>
         {value === null ? "—" : formatNumber(value)}{" "}
         <span className="text-xs font-normal text-muted-foreground">{unit}</span>
       </span>
@@ -97,15 +110,23 @@ function Converter() {
   const asset = getAsset(assetId);
   const n = parseLocalizedNumber(amount);
   const total =
-    asset && asset.price !== null && n !== null ? convertToToman(n, asset.price, asset.unit, getUsdRate()) : null;
-  const unitPrice = asset && asset.price !== null ? convertToToman(1, asset.price, asset.unit, getUsdRate()) : null;
+    asset && asset.price !== null && n !== null
+      ? convertToToman(n, asset.price, asset.unit, getUsdRate())
+      : null;
+  const unitPrice =
+    asset && asset.price !== null ? convertToToman(1, asset.price, asset.unit, getUsdRate()) : null;
   return (
     <Panel
       form={
         <>
           <div>
             <p className="mb-1.5 text-sm font-medium">دارایی</p>
-            <AssetSelect label="دارایی" value={assetId} onChange={setAssetId} filter={(a) => a.price !== null} />
+            <AssetSelect
+              label="دارایی"
+              value={assetId}
+              onChange={setAssetId}
+              filter={(a) => a.price !== null}
+            />
           </div>
           <NumberField label="مقدار" value={amount} onChange={setAmount} suffix="واحد" />
         </>
@@ -135,21 +156,33 @@ function GoldCalculator() {
   const [w, p, wg, pr, tx] = values;
   const r =
     w != null && p != null && wg != null && pr != null && tx != null
-      ? calcGoldPrice({ weightGrams: w, pricePerGram: p, wagePercent: wg, profitPercent: pr, taxPercent: tx })
+      ? calcGoldPrice({
+          weightGrams: w,
+          pricePerGram: p,
+          wagePercent: wg,
+          profitPercent: pr,
+          taxPercent: tx,
+        })
       : null;
   return (
     <Panel
       form={
         <>
           <NumberField label="وزن طلا" value={weight} onChange={setWeight} suffix="گرم" />
-          <NumberField label="قیمت هر گرم طلای ۱۸ عیار" value={price} onChange={setPrice} suffix="تومان" />
+          <NumberField
+            label="قیمت هر گرم طلای ۱۸ عیار"
+            value={price}
+            onChange={setPrice}
+            suffix="تومان"
+          />
           <div className="grid grid-cols-3 gap-3">
             <NumberField label="اجرت ساخت" value={wage} onChange={setWage} suffix="٪" />
             <NumberField label="سود فروشنده" value={profit} onChange={setProfit} suffix="٪" />
             <NumberField label="مالیات" value={tax} onChange={setTax} suffix="٪" />
           </div>
           <p className="text-xs leading-6 text-muted-foreground">
-            درصدها پیش‌فرض نمونه‌اند؛ مقدار واقعی را از فاکتور یا فروشنده وارد کنید. مالیات روی اجرت و سود حساب می‌شود.
+            درصدها پیش‌فرض نمونه‌اند؛ مقدار واقعی را از فاکتور یا فروشنده وارد کنید. مالیات روی اجرت
+            و سود حساب می‌شود.
           </p>
         </>
       }
@@ -177,7 +210,12 @@ function ProfitCalculator() {
       form={
         <>
           <NumberField label="قیمت خرید هر واحد" value={buy} onChange={setBuy} suffix="تومان" />
-          <NumberField label="قیمت فعلی هر واحد" value={current} onChange={setCurrent} suffix="تومان" />
+          <NumberField
+            label="قیمت فعلی هر واحد"
+            value={current}
+            onChange={setCurrent}
+            suffix="تومان"
+          />
           <NumberField label="تعداد یا مقدار" value={qty} onChange={setQty} suffix="واحد" />
         </>
       }
@@ -187,7 +225,7 @@ function ProfitCalculator() {
             <span className="font-semibold">{r && r.diff < 0 ? "زیان" : "سود"}</span>
             <span className="flex items-center gap-3">
               {r && <ChangeBadge value={r.percent} pill />}
-              <span className="text-xl font-extrabold tabular-nums">
+              <span className="text-xl font-extrabold">
                 {r ? formatNumber(Math.abs(r.diff)) : "—"}{" "}
                 <span className="text-xs font-normal text-muted-foreground">تومان</span>
               </span>
@@ -206,12 +244,20 @@ function CalculatorsPage() {
   const navigate = Route.useNavigate();
   return (
     <>
-      <PageHeader title="ماشین‌حساب‌ها" description="ابزارهای سادهٔ محاسبه بر پایهٔ قیمت‌های بگوچند." />
+      <PageHeader
+        title="ماشین‌حساب‌ها"
+        description="ابزارهای سادهٔ محاسبه بر پایهٔ قیمت‌های بگوچند."
+      />
       <Container className="py-6">
         <Tabs
           value={tab}
           onValueChange={(v) =>
-            void navigate({ to: ".", search: parseSearch({ tab: v }), replace: true, resetScroll: false })
+            void navigate({
+              to: ".",
+              search: parseSearch({ tab: v }),
+              replace: true,
+              resetScroll: false,
+            })
           }
         >
           <TabsList className="mb-4 h-auto max-w-full flex-wrap justify-start">

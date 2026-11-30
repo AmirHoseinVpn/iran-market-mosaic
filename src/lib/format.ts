@@ -43,7 +43,11 @@ export function normalizeFa(text: string): string {
 }
 
 const TZ = "Asia/Tehran";
-const timeFmt = new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const timeFmt = new Intl.DateTimeFormat("fa-IR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: TZ,
+});
 const dateFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   day: "numeric",
   month: "long",

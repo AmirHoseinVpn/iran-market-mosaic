@@ -98,7 +98,13 @@ export function PriceTable({
             )}
             <SortHeader label="نام" sortKey="name" sort={sort} dir={dir} onSort={onSort} />
             <SortHeader label="قیمت" sortKey="price" sort={sort} dir={dir} onSort={onSort} />
-            <SortHeader label="تغییر ۲۴ ساعته" sortKey="change" sort={sort} dir={dir} onSort={onSort} />
+            <SortHeader
+              label="تغییر ۲۴ ساعته"
+              sortKey="change"
+              sort={sort}
+              dir={dir}
+              onSort={onSort}
+            />
             <th scope="col" className="px-4 py-3 text-start font-medium">
               روند هفتگی
             </th>
@@ -111,7 +117,7 @@ export function PriceTable({
           {assets.map((asset) => (
             <tr key={asset.id} className="transition-colors hover:bg-muted/40">
               {showRank && (
-                <td className="px-4 py-3 text-muted-foreground tabular-nums">
+                <td className="px-4 py-3 text-muted-foreground">
                   {asset.rank !== undefined ? formatNumber(asset.rank) : "—"}
                 </td>
               )}
@@ -123,7 +129,9 @@ export function PriceTable({
                 >
                   <AssetIcon category={asset.category} />
                   <span className="min-w-0">
-                    <span className="block font-semibold group-hover:text-teal-strong">{asset.name}</span>
+                    <span className="block font-semibold group-hover:text-teal-strong">
+                      {asset.name}
+                    </span>
                     <span className="block text-xs text-muted-foreground">{asset.symbol}</span>
                   </span>
                 </Link>
@@ -135,7 +143,10 @@ export function PriceTable({
                 <ChangeBadge value={asset.change} />
               </td>
               <td className="px-4 py-3" dir="ltr">
-                <Sparkline values={getHistory(asset, "1w").map((p) => p.price)} className="ms-auto" />
+                <Sparkline
+                  values={getHistory(asset, "1w").map((p) => p.price)}
+                  className="ms-auto"
+                />
               </td>
               <td className="px-4 py-3">
                 <UpdatedAt asset={asset} />
@@ -159,13 +170,15 @@ export function PriceTable({
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">
                     {showRank && asset.rank !== undefined && (
-                      <span className="me-1.5 text-xs font-normal text-muted-foreground tabular-nums">
+                      <span className="me-1.5 text-xs font-normal text-muted-foreground">
                         {formatNumber(asset.rank)}
                       </span>
                     )}
                     {asset.name}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">{asset.symbol}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {asset.symbol}
+                  </span>
                 </span>
               </span>
               <span className="flex flex-col items-end gap-1">

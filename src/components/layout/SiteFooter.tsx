@@ -10,8 +10,8 @@ export function DemoBanner() {
   return (
     <div role="note" className="bg-gold/20 text-foreground">
       <Container className="py-1.5 text-center text-xs leading-5">
-        <strong className="font-semibold">نسخهٔ نمایشی:</strong> همهٔ قیمت‌ها و نمودارها داده‌های نمونه‌اند و قیمت
-        واقعی بازار نیستند.
+        <strong className="font-semibold">نسخهٔ نمایشی:</strong> همهٔ قیمت‌ها و نمودارها داده‌های
+        نمونه‌اند و قیمت واقعی بازار نیستند.
       </Container>
     </div>
   );
@@ -30,26 +30,66 @@ export function SiteFooter() {
         <nav aria-label="بازارها">
           <h2 className="mb-3 text-sm font-semibold">بازارها</h2>
           <ul className="space-y-2.5">
-            <li><Link to="/crypto" className={linkClass}>ارز دیجیتال</Link></li>
-            <li><Link to="/currencies" className={linkClass}>ارز</Link></li>
-            <li><Link to="/gold" className={linkClass}>طلا و سکه</Link></li>
-            <li><Link to="/cars" className={linkClass}>خودرو</Link></li>
+            <li>
+              <Link to="/crypto" className={linkClass}>
+                ارز دیجیتال
+              </Link>
+            </li>
+            <li>
+              <Link to="/currencies" className={linkClass}>
+                ارز
+              </Link>
+            </li>
+            <li>
+              <Link to="/gold" className={linkClass}>
+                طلا و سکه
+              </Link>
+            </li>
+            <li>
+              <Link to="/cars" className={linkClass}>
+                خودرو
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="ابزارها">
           <h2 className="mb-3 text-sm font-semibold">ابزارها</h2>
           <ul className="space-y-2.5">
-            <li><Link to="/compare" className={linkClass}>مقایسهٔ بازارها</Link></li>
-            <li><Link to="/calculators" className={linkClass}>ماشین‌حساب‌ها</Link></li>
-            <li><Link to="/history" className={linkClass}>تاریخچهٔ قیمت</Link></li>
+            <li>
+              <Link to="/compare" className={linkClass}>
+                مقایسهٔ بازارها
+              </Link>
+            </li>
+            <li>
+              <Link to="/calculators" className={linkClass}>
+                ماشین‌حساب‌ها
+              </Link>
+            </li>
+            <li>
+              <Link to="/history" className={linkClass}>
+                تاریخچهٔ قیمت
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="بگوچند">
           <h2 className="mb-3 text-sm font-semibold">بگوچند</h2>
           <ul className="space-y-2.5">
-            <li><Link to="/about" className={linkClass}>دربارهٔ بگوچند</Link></li>
-            <li><Link to="/about" hash="sources" className={linkClass}>منابع داده</Link></li>
-            <li><Link to="/about" hash="disclaimer" className={linkClass}>سلب مسئولیت</Link></li>
+            <li>
+              <Link to="/about" className={linkClass}>
+                دربارهٔ بگوچند
+              </Link>
+            </li>
+            <li>
+              <Link to="/about" hash="sources" className={linkClass}>
+                منابع داده
+              </Link>
+            </li>
+            <li>
+              <Link to="/about" hash="disclaimer" className={linkClass}>
+                سلب مسئولیت
+              </Link>
+            </li>
           </ul>
         </nav>
       </Container>

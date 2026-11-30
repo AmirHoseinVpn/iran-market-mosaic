@@ -74,7 +74,12 @@ interface Extra {
   flat?: boolean;
 }
 
-const VOLATILITY: Record<CategoryKey, number> = { crypto: 1, currency: 0.35, gold: 0.45, car: 0.25 };
+const VOLATILITY: Record<CategoryKey, number> = {
+  crypto: 1,
+  currency: 0.35,
+  gold: 0.45,
+  car: 0.25,
+};
 
 function asset(
   id: string,
@@ -88,7 +93,9 @@ function asset(
 ): Asset {
   const h = hash(id);
   const status = extra.status ?? "ok";
-  const change = extra.flat ? 0 : Math.round((((h % 601) - 280) / 100) * VOLATILITY[category] * 100) / 100;
+  const change = extra.flat
+    ? 0
+    : Math.round((((h % 601) - 280) / 100) * VOLATILITY[category] * 100) / 100;
   const minutesAgo = status === "stale" ? 60 * 26 : h % 12;
   const base: Asset = {
     id,
@@ -119,7 +126,10 @@ const crypto = (
   asset(id, name, symbol, "crypto", "all", "دلار", price, {
     rank,
     facts: [
-      { label: "رتبهٔ بازار", value: `رتبهٔ نمایشی ${new Intl.NumberFormat("fa-IR").format(rank)}` },
+      {
+        label: "رتبهٔ بازار",
+        value: `رتبهٔ نمایشی ${new Intl.NumberFormat("fa-IR").format(rank)}`,
+      },
       { label: "نماد", value: symbol },
     ],
     ...extra,
@@ -163,11 +173,16 @@ export const DEMO_ASSETS: Asset[] = [
   crypto(16, "xlm", "استلار", "XLM", 0.4, { status: "stale" }),
 
   // ارز — بازار آزاد
-  asset("usd", "دلار آمریکا", "USD", "currency", "free", "تومان", 100_000, { keywords: ["دلار", "dollar"] }),
+  asset("usd", "دلار آمریکا", "USD", "currency", "free", "تومان", 100_000, {
+    keywords: ["دلار", "dollar"],
+  }),
   asset("eur", "یورو", "EUR", "currency", "free", "تومان", 110_000, { keywords: ["euro"] }),
   asset("gbp", "پوند انگلیس", "GBP", "currency", "free", "تومان", 130_000, { keywords: ["پوند"] }),
   asset("aed", "درهم امارات", "AED", "currency", "free", "تومان", 27_000, { keywords: ["درهم"] }),
-  asset("try", "لیر ترکیه", "TRY", "currency", "free", "تومان", 3_000, { keywords: ["لیر"], status: "stale" }),
+  asset("try", "لیر ترکیه", "TRY", "currency", "free", "تومان", 3_000, {
+    keywords: ["لیر"],
+    status: "stale",
+  }),
   asset("cad", "دلار کانادا", "CAD", "currency", "free", "تومان", 72_000),
   asset("aud", "دلار استرالیا", "AUD", "currency", "free", "تومان", 65_000),
   asset("cny", "یوان چین", "CNY", "currency", "free", "تومان", 14_000, { keywords: ["یوان"] }),
@@ -180,17 +195,29 @@ export const DEMO_ASSETS: Asset[] = [
   asset("inr-official", "روپیهٔ هند (رسمی)", "INR", "currency", "official", "تومان", 700),
 
   // طلا و سکه
-  asset("gold-18", "طلای ۱۸ عیار", "هر گرم", "gold", "gold", "تومان", 10_000_000, { keywords: ["گرم طلا", "طلا"] }),
-  asset("gold-24", "طلای ۲۴ عیار", "هر گرم", "gold", "gold", "تومان", 13_300_000, { keywords: ["طلا"] }),
-  asset("mesghal", "مثقال طلا", "هر مثقال", "gold", "gold", "تومان", 43_000_000, { keywords: ["آبشده"] }),
+  asset("gold-18", "طلای ۱۸ عیار", "هر گرم", "gold", "gold", "تومان", 10_000_000, {
+    keywords: ["گرم طلا", "طلا"],
+  }),
+  asset("gold-24", "طلای ۲۴ عیار", "هر گرم", "gold", "gold", "تومان", 13_300_000, {
+    keywords: ["طلا"],
+  }),
+  asset("mesghal", "مثقال طلا", "هر مثقال", "gold", "gold", "تومان", 43_000_000, {
+    keywords: ["آبشده"],
+  }),
   asset("gold-used", "طلای دست دوم", "هر گرم", "gold", "gold", "تومان", 9_800_000),
-  asset("coin-emami", "سکه امامی", "طرح جدید", "gold", "coin", "تومان", 100_000_000, { keywords: ["سکه تمام", "سکه"] }),
-  asset("coin-bahar", "سکه بهار آزادی", "طرح قدیم", "gold", "coin", "تومان", 95_000_000, { keywords: ["سکه"] }),
+  asset("coin-emami", "سکه امامی", "طرح جدید", "gold", "coin", "تومان", 100_000_000, {
+    keywords: ["سکه تمام", "سکه"],
+  }),
+  asset("coin-bahar", "سکه بهار آزادی", "طرح قدیم", "gold", "coin", "تومان", 95_000_000, {
+    keywords: ["سکه"],
+  }),
   asset("coin-half", "نیم‌سکه", "نیم", "gold", "coin", "تومان", 55_000_000),
   asset("coin-quarter", "ربع‌سکه", "ربع", "gold", "coin", "تومان", 30_000_000),
   asset("coin-gram", "سکه گرمی", "یک گرم", "gold", "coin", "تومان", 15_000_000),
   asset("ounce-gold", "انس طلا", "XAU", "gold", "metal", "دلار", 4_000, { keywords: ["اونس"] }),
-  asset("ounce-silver", "انس نقره", "XAG", "gold", "metal", "دلار", 50, { keywords: ["نقره", "اونس"] }),
+  asset("ounce-silver", "انس نقره", "XAG", "gold", "metal", "دلار", 50, {
+    keywords: ["نقره", "اونس"],
+  }),
   asset("platinum", "پلاتین", "XPT", "gold", "metal", "دلار", 1_500),
   asset("palladium", "پالادیوم", "XPD", "gold", "metal", "دلار", 1_200, { status: "unavailable" }),
 
@@ -201,7 +228,15 @@ export const DEMO_ASSETS: Asset[] = [
   car("dena-plus", "دنا پلاس توربو", "domestic", "ایران‌خودرو", "صفر", "۱۴۰۵", 1_300_000_000),
   car("quick", "کوییک GXR", "domestic", "سایپا", "صفر", "۱۴۰۵", 600_000_000),
   car("shahin", "شاهین G", "domestic", "سایپا", "صفر", "۱۴۰۵", 900_000_000),
-  car("peugeot-206-used", "پژو ۲۰۶ تیپ ۲", "domestic", "ایران‌خودرو", "کارکرده", "۱۴۰۰", 650_000_000),
+  car(
+    "peugeot-206-used",
+    "پژو ۲۰۶ تیپ ۲",
+    "domestic",
+    "ایران‌خودرو",
+    "کارکرده",
+    "۱۴۰۰",
+    650_000_000,
+  ),
   car("pride-131-used", "پراید ۱۳۱", "domestic", "سایپا", "کارکرده", "۱۳۹۸", 350_000_000),
   car("jac-s5", "جک S5", "assembled", "کرمان‌موتور", "صفر", "۱۴۰۵", 2_000_000_000),
   car("mvm-x22", "ام‌وی‌ام X22 پرو", "assembled", "مدیران‌خودرو", "صفر", "۱۴۰۵", 1_400_000_000),
@@ -213,4 +248,13 @@ export const DEMO_ASSETS: Asset[] = [
   car("sportage-used", "کیا اسپورتیج", "imported", "کیا", "کارکرده", "۲۰۱۷", 5_000_000_000),
 ];
 
-export const POPULAR_IDS = ["usd", "eur", "gold-18", "coin-emami", "btc", "usdt", "mesghal", "peugeot-207"];
+export const POPULAR_IDS = [
+  "usd",
+  "eur",
+  "gold-18",
+  "coin-emami",
+  "btc",
+  "usdt",
+  "mesghal",
+  "peugeot-207",
+];

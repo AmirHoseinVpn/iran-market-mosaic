@@ -56,7 +56,11 @@ function Summary({ asset, color }: { asset: Asset; color: string }) {
         <AssetIcon category={asset.category} />
         <span className="min-w-0">
           <span className="flex items-center gap-2 font-semibold">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: color }}
+              aria-hidden="true"
+            />
             <span className="truncate">{asset.name}</span>
           </span>
           <span className="block truncate text-xs text-muted-foreground">{asset.symbol}</span>
@@ -104,20 +108,35 @@ function ComparePage() {
 
   const table: { label: string; a: React.ReactNode; b: React.ReactNode }[] = [
     { label: "قیمت", a: <PriceValue asset={a} />, b: <PriceValue asset={b} /> },
-    { label: "تغییر ۲۴ ساعته", a: <ChangeBadge value={a.change} />, b: <ChangeBadge value={b.change} /> },
+    {
+      label: "تغییر ۲۴ ساعته",
+      a: <ChangeBadge value={a.change} />,
+      b: <ChangeBadge value={b.change} />,
+    },
     {
       label: `تغییر در ${rangeLabel}`,
       a: <ChangeBadge value={seriesChange(ha)} />,
       b: <ChangeBadge value={seriesChange(hb)} />,
     },
-    { label: `بیشترین (${rangeLabel})`, a: stat(ha, (v) => Math.max(...v), a), b: stat(hb, (v) => Math.max(...v), b) },
-    { label: `کمترین (${rangeLabel})`, a: stat(ha, (v) => Math.min(...v), a), b: stat(hb, (v) => Math.min(...v), b) },
+    {
+      label: `بیشترین (${rangeLabel})`,
+      a: stat(ha, (v) => Math.max(...v), a),
+      b: stat(hb, (v) => Math.max(...v), b),
+    },
+    {
+      label: `کمترین (${rangeLabel})`,
+      a: stat(ha, (v) => Math.min(...v), a),
+      b: stat(hb, (v) => Math.min(...v), b),
+    },
     { label: "به‌روزرسانی", a: <UpdatedAt asset={a} />, b: <UpdatedAt asset={b} /> },
   ];
 
   return (
     <>
-      <PageHeader title="مقایسهٔ بازارها" description="دو دارایی را انتخاب کنید تا قیمت و روندشان را کنار هم ببینید." />
+      <PageHeader
+        title="مقایسهٔ بازارها"
+        description="دو دارایی را انتخاب کنید تا قیمت و روندشان را کنار هم ببینید."
+      />
       <Container className="space-y-4 py-6">
         <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div>
@@ -201,11 +220,14 @@ function ComparePage() {
             <tbody className="divide-y">
               {table.map((row) => (
                 <tr key={row.label}>
-                  <th scope="row" className="px-3 py-3 text-start font-normal text-muted-foreground sm:px-4">
+                  <th
+                    scope="row"
+                    className="px-3 py-3 text-start font-normal text-muted-foreground sm:px-4"
+                  >
                     {row.label}
                   </th>
-                  <td className="px-3 py-3 tabular-nums sm:px-4">{row.a}</td>
-                  <td className="px-3 py-3 tabular-nums sm:px-4">{row.b}</td>
+                  <td className="px-3 py-3 sm:px-4">{row.a}</td>
+                  <td className="px-3 py-3 sm:px-4">{row.b}</td>
                 </tr>
               ))}
             </tbody>

@@ -5,7 +5,12 @@ import { formatDate, formatNumber, formatPercent, formatTime } from "@/lib/forma
 import type { Asset, CategoryKey } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
 
-export const CATEGORY_ICON = { crypto: Bitcoin, currency: Banknote, gold: Coins, car: CarFront } as const;
+export const CATEGORY_ICON = {
+  crypto: Bitcoin,
+  currency: Banknote,
+  gold: Coins,
+  car: CarFront,
+} as const;
 
 export const CATEGORY_TONE: Record<CategoryKey, string> = {
   crypto: "bg-cat-crypto/12 text-cat-crypto",
@@ -18,7 +23,13 @@ export function Container({ className, children }: { className?: string; childre
   return <div className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6", className)}>{children}</div>;
 }
 
-export function DemoBadge({ className, label = "دادهٔ نمایشی" }: { className?: string; label?: string }) {
+export function DemoBadge({
+  className,
+  label = "دادهٔ نمایشی",
+}: {
+  className?: string;
+  label?: string;
+}) {
   return (
     <span
       className={cn(
@@ -65,7 +76,7 @@ export function ChangeBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 text-sm font-medium tabular-nums",
+        "inline-flex items-center gap-0.5 text-sm font-medium",
         up && "text-positive",
         down && "text-negative",
         !up && !down && "text-muted-foreground",
@@ -96,21 +107,34 @@ export function PriceValue({
     return <span className={cn("text-sm text-muted-foreground", className)}>ناموجود</span>;
   }
   return (
-    <span className={cn("inline-flex items-baseline gap-1 font-semibold tabular-nums", className)}>
+    <span
+      className={cn(
+        "inline-flex min-w-0 flex-wrap items-baseline gap-x-1 font-semibold",
+        className,
+      )}
+    >
       {formatNumber(asset.price)}
-      <span className={cn("text-xs font-normal text-muted-foreground", unitClassName)}>{asset.unit}</span>
+      <span className={cn("text-xs font-normal text-muted-foreground", unitClassName)}>
+        {asset.unit}
+      </span>
     </span>
   );
 }
 
-export function UpdatedAt({ asset, className }: { asset: Pick<Asset, "updatedAt" | "status">; className?: string }) {
+export function UpdatedAt({
+  asset,
+  className,
+}: {
+  asset: Pick<Asset, "updatedAt" | "status">;
+  className?: string;
+}) {
   if (asset.status === "unavailable") {
     return <span className={cn("text-xs text-muted-foreground", className)}>—</span>;
   }
   const stale = asset.status === "stale";
   return (
     <span
-      className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums", className)}
+      className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}
       suppressHydrationWarning
     >
       {stale ? `${formatDate(asset.updatedAt)}، ` : ""}
@@ -150,7 +174,14 @@ export function Sparkline({ values, className }: { values: number[]; className?:
       )}
       aria-hidden="true"
     >
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path
+        d={d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -172,7 +203,10 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn("inline-flex max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1", className)}
+      className={cn(
+        "inline-flex max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1",
+        className,
+      )}
     >
       {options.map((o) => (
         <button
@@ -210,7 +244,9 @@ export function PageHeader({
           <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
           <DemoBadge />
         </div>
-        {description && <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{description}</p>}
+        {description && (
+          <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{description}</p>
+        )}
         {children}
       </Container>
     </div>

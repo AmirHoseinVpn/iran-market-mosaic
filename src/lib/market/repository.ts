@@ -95,7 +95,12 @@ export function isRangeKey(value: unknown): value is RangeKey {
   return RANGES.some((r) => r.key === value);
 }
 
-const DAILY_VOL: Record<CategoryKey, number> = { crypto: 0.03, currency: 0.008, gold: 0.01, car: 0.004 };
+const DAILY_VOL: Record<CategoryKey, number> = {
+  crypto: 0.03,
+  currency: 0.008,
+  gold: 0.01,
+  car: 0.004,
+};
 
 function hash(text: string): number {
   let h = 2166136261;

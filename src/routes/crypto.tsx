@@ -6,7 +6,9 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/crypto")({
   validateSearch: parseTableSearch,
-  head: () => ({ meta: pageMeta("قیمت ارز دیجیتال", "قیمت ۵۰ ارز دیجیتال برتر به ترتیب رتبهٔ بازار در بگوچند.") }),
+  head: () => ({
+    meta: pageMeta("قیمت ارز دیجیتال", "قیمت ۵۰ ارز دیجیتال برتر به ترتیب رتبهٔ بازار در بگوچند."),
+  }),
   component: Page,
 });
 

@@ -32,7 +32,13 @@ describe("numbers typed in Persian", () => {
 
 describe("calculators", () => {
   it("adds wage, profit and tax on wage+profit to raw gold", () => {
-    const r = calcGoldPrice({ weightGrams: 2, pricePerGram: 1000, wagePercent: 10, profitPercent: 10, taxPercent: 10 });
+    const r = calcGoldPrice({
+      weightGrams: 2,
+      pricePerGram: 1000,
+      wagePercent: 10,
+      profitPercent: 10,
+      taxPercent: 10,
+    });
     expect(r).toEqual({ base: 2000, wage: 200, profit: 220, tax: 42, total: 2462 });
   });
 

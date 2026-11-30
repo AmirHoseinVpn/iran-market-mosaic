@@ -75,39 +75,31 @@ export function MarketPage({
       <PageHeader title={`قیمت ${info.label}`} description={info.description} />
       <Container className="py-6">
         <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative w-full md:max-w-sm">
-            <Search
-              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={text}
-              onChange={(e) => updateText(e.target.value)}
-              placeholder={`جستجو در ${info.label}…`}
-              aria-label={`جستجو در ${info.label}`}
-              className="h-11 bg-card ps-9 pe-9"
-            />
-            {text && (
-              <button
-                type="button"
-                onClick={() => updateText("")}
-                aria-label="پاک کردن جستجو"
-                className="absolute end-2 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-          <div className="flex min-w-0 items-center gap-3">
-            {info.groups.length > 0 && (
-              <Segmented
-                label="دسته‌بندی"
-                value={group}
-                onChange={(g) => onSearchChange({ g: g === "all" ? undefined : g })}
-                options={[{ value: "all", label: "همه" }, ...info.groups.map((g) => ({ value: g.key, label: g.label }))]}
+          <div className="flex w-full items-center gap-2 md:max-w-sm">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
               />
-            )}
-            <div className="ms-auto shrink-0 md:hidden">
+              <Input
+                value={text}
+                onChange={(e) => updateText(e.target.value)}
+                placeholder={`جستجو در ${info.label}…`}
+                aria-label={`جستجو در ${info.label}`}
+                className="h-11 bg-card ps-9 pe-9"
+              />
+              {text && (
+                <button
+                  type="button"
+                  onClick={() => updateText("")}
+                  aria-label="پاک کردن جستجو"
+                  className="absolute end-2 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+            <div className="shrink-0 md:hidden">
               <Select
                 value={sortValue}
                 onValueChange={(v) => {
@@ -115,7 +107,7 @@ export function MarketPage({
                   onSearchChange({ sort: o?.sort, dir: o?.dir });
                 }}
               >
-                <SelectTrigger className="h-10 w-36 bg-card" aria-label="مرتب‌سازی">
+                <SelectTrigger className="h-11 w-36 bg-card" aria-label="مرتب‌سازی">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -128,12 +120,30 @@ export function MarketPage({
               </Select>
             </div>
           </div>
+          {info.groups.length > 0 && (
+            <Segmented
+              label="دسته‌بندی"
+              value={group}
+              onChange={(g) => onSearchChange({ g: g === "all" ? undefined : g })}
+              options={[
+                { value: "all", label: "همه" },
+                ...info.groups.map((g) => ({ value: g.key, label: g.label })),
+              ]}
+            />
+          )}
         </div>
 
-        <PriceTable assets={rows} sort={search.sort} dir={dir} onSort={onSort} showRank={category === "crypto"} />
+        <PriceTable
+          assets={rows}
+          sort={search.sort}
+          dir={dir}
+          onSort={onSort}
+          showRank={category === "crypto"}
+        />
 
         <p className="mt-3 text-xs leading-6 text-muted-foreground">
-          {formatNumber(rows.length)} مورد · همهٔ ارقام این جدول نمونه‌اند و قیمت واقعی بازار نیستند.
+          {formatNumber(rows.length)} مورد · همهٔ ارقام این جدول نمونه‌اند و قیمت واقعی بازار
+          نیستند.
           {note ? ` ${note}` : ""}
         </p>
       </Container>

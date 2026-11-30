@@ -6,7 +6,12 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/cars")({
   validateSearch: parseTableSearch,
-  head: () => ({ meta: pageMeta("قیمت خودرو", "قیمت خودروهای داخلی، مونتاژی و وارداتی، صفر و کارکرده، در بگوچند.") }),
+  head: () => ({
+    meta: pageMeta(
+      "قیمت خودرو",
+      "قیمت خودروهای داخلی، مونتاژی و وارداتی، صفر و کارکرده، در بگوچند.",
+    ),
+  }),
   component: Page,
 });
 

@@ -65,7 +65,12 @@ function Hero() {
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {EXAMPLES.map((e) => (
-              <Link key={e.id} to="/asset/$assetId" params={{ assetId: e.id }} className={chipClass}>
+              <Link
+                key={e.id}
+                to="/asset/$assetId"
+                params={{ assetId: e.id }}
+                className={chipClass}
+              >
                 {e.label}
               </Link>
             ))}
@@ -91,15 +96,25 @@ function Categories() {
               to={c.to}
               className="group flex flex-col gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-teal focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
             >
-              <span className={cn("inline-flex size-11 items-center justify-center rounded-xl", CATEGORY_TONE[c.key])}>
+              <span
+                className={cn(
+                  "inline-flex size-11 items-center justify-center rounded-xl",
+                  CATEGORY_TONE[c.key],
+                )}
+              >
                 <Icon className="size-6" aria-hidden="true" />
               </span>
               <span>
                 <span className="flex items-center justify-between gap-2 font-bold sm:text-lg">
                   {c.label}
-                  <ArrowLeft className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+                  <ArrowLeft
+                    className="size-4 text-muted-foreground transition-transform group-hover:-translate-x-1"
+                    aria-hidden="true"
+                  />
                 </span>
-                <span className="mt-1 block text-xs leading-6 text-muted-foreground sm:text-sm">{c.description}</span>
+                <span className="mt-1 block text-xs leading-6 text-muted-foreground sm:text-sm">
+                  {c.description}
+                </span>
               </span>
             </Link>
           );
@@ -123,7 +138,7 @@ function PopularCard({ asset }: { asset: Asset }) {
           <span className="block truncate text-[11px] text-muted-foreground">{asset.symbol}</span>
         </span>
       </span>
-      <PriceValue asset={asset} className="text-lg sm:text-xl" />
+      <PriceValue asset={asset} className="text-base sm:text-xl" />
       <span className="flex items-center justify-between gap-2">
         <ChangeBadge value={asset.change} />
         <span dir="ltr">
@@ -151,25 +166,32 @@ function Overview() {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">{c.label}</span>
-              <span className="text-xs text-muted-foreground">{formatNumber(list.length)} دارایی</span>
+              <span className="text-xs text-muted-foreground">
+                {formatNumber(list.length)} دارایی
+              </span>
             </div>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
               <span className="bg-positive" style={{ width: `${(up / total) * 100}%` }} />
-              <span className="bg-muted-foreground/40" style={{ width: `${(flat / total) * 100}%` }} />
+              <span
+                className="bg-muted-foreground/40"
+                style={{ width: `${(flat / total) * 100}%` }}
+              />
               <span className="bg-negative" style={{ width: `${(down / total) * 100}%` }} />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
               <div>
                 <dt className="text-muted-foreground">افزایشی</dt>
-                <dd className="mt-0.5 text-base font-semibold text-positive tabular-nums">{formatNumber(up)}</dd>
+                <dd className="mt-0.5 text-base font-semibold text-positive">{formatNumber(up)}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">بدون تغییر</dt>
-                <dd className="mt-0.5 text-base font-semibold tabular-nums">{formatNumber(flat)}</dd>
+                <dd className="mt-0.5 text-base font-semibold">{formatNumber(flat)}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">کاهشی</dt>
-                <dd className="mt-0.5 text-base font-semibold text-negative tabular-nums">{formatNumber(down)}</dd>
+                <dd className="mt-0.5 text-base font-semibold text-negative">
+                  {formatNumber(down)}
+                </dd>
               </div>
             </dl>
           </Link>
@@ -208,10 +230,32 @@ function MoversList({ title, assets }: { title: string; assets: Asset[] }) {
 }
 
 const TOOLS = [
-  { to: "/calculators", tab: "convert", title: "تبدیل به تومان", text: "ارزش هر مقدار ارز، طلا یا رمزارز به تومان.", icon: Calculator },
-  { to: "/calculators", tab: "gold", title: "محاسبهٔ قیمت طلا", text: "قیمت تمام‌شده با اجرت، سود و مالیات.", icon: Scale },
-  { to: "/compare", title: "مقایسهٔ بازارها", text: "روند دو دارایی را کنار هم ببینید.", icon: GitCompareArrows },
-  { to: "/history", title: "تاریخچهٔ قیمت", text: "قیمت‌های گذشتهٔ هر دارایی در بازه‌های مختلف.", icon: History },
+  {
+    to: "/calculators",
+    tab: "convert",
+    title: "تبدیل به تومان",
+    text: "ارزش هر مقدار ارز، طلا یا رمزارز به تومان.",
+    icon: Calculator,
+  },
+  {
+    to: "/calculators",
+    tab: "gold",
+    title: "محاسبهٔ قیمت طلا",
+    text: "قیمت تمام‌شده با اجرت، سود و مالیات.",
+    icon: Scale,
+  },
+  {
+    to: "/compare",
+    title: "مقایسهٔ بازارها",
+    text: "روند دو دارایی را کنار هم ببینید.",
+    icon: GitCompareArrows,
+  },
+  {
+    to: "/history",
+    title: "تاریخچهٔ قیمت",
+    text: "قیمت‌های گذشتهٔ هر دارایی در بازه‌های مختلف.",
+    icon: History,
+  },
 ] as const;
 
 function Index() {
@@ -235,12 +279,20 @@ function Index() {
         </section>
 
         <section>
-          <SectionHeading title="نمای کلی بازار" hint="وضعیت امروز هر بازار در یک نگاه" action={<DemoBadge />} />
+          <SectionHeading
+            title="نمای کلی بازار"
+            hint="وضعیت امروز هر بازار در یک نگاه"
+            action={<DemoBadge />}
+          />
           <Overview />
         </section>
 
         <section>
-          <SectionHeading title="پرتحرک‌ترین‌ها" hint="بیشترین تغییر قیمت در ۲۴ ساعت گذشته" action={<DemoBadge />} />
+          <SectionHeading
+            title="پرتحرک‌ترین‌ها"
+            hint="بیشترین تغییر قیمت در ۲۴ ساعت گذشته"
+            action={<DemoBadge />}
+          />
           <div className="grid gap-4 md:grid-cols-2">
             <MoversList title="بیشترین رشد" assets={gainers} />
             <MoversList title="بیشترین افت" assets={losers} />
@@ -260,7 +312,9 @@ function Index() {
                   </span>
                   <span>
                     <span className="block font-semibold">{t.title}</span>
-                    <span className="mt-1 block text-sm leading-6 text-muted-foreground">{t.text}</span>
+                    <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+                      {t.text}
+                    </span>
                   </span>
                 </>
               );

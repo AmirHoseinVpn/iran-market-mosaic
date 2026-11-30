@@ -6,8 +6,20 @@ import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/market/bits";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 export const THEME_STORAGE_KEY = "begochand-theme";
 
@@ -34,7 +46,12 @@ function toggleTheme() {
 
 export function ThemeToggle() {
   return (
-    <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="تغییر پوستهٔ روشن و تاریک">
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggleTheme}
+      aria-label="تغییر پوستهٔ روشن و تاریک"
+    >
       <Moon className="size-5 dark:hidden" aria-hidden="true" />
       <Sun className="hidden size-5 dark:block" aria-hidden="true" />
     </Button>
@@ -104,7 +121,9 @@ export function SiteHeader() {
         <DialogContent className="top-4 max-w-xl translate-y-0 gap-3 p-4 sm:top-24 sm:p-6">
           <DialogHeader>
             <DialogTitle>جستجوی قیمت</DialogTitle>
-            <DialogDescription>نام ارز، طلا، سکه، ارز دیجیتال یا خودرو را بنویسید.</DialogDescription>
+            <DialogDescription>
+              نام ارز، طلا، سکه، ارز دیجیتال یا خودرو را بنویسید.
+            </DialogDescription>
           </DialogHeader>
           <GlobalSearch variant="inline" autoFocus onDone={() => setSearchOpen(false)} />
         </DialogContent>

@@ -6,7 +6,9 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/gold")({
   validateSearch: parseTableSearch,
-  head: () => ({ meta: pageMeta("قیمت طلا و سکه", "قیمت طلا، سکه و فلزات گران‌بهای جهانی در بگوچند.") }),
+  head: () => ({
+    meta: pageMeta("قیمت طلا و سکه", "قیمت طلا، سکه و فلزات گران‌بهای جهانی در بگوچند."),
+  }),
   component: Page,
 });
 

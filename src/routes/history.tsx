@@ -26,7 +26,10 @@ function parseSearch(search: Record<string, unknown>): HistorySearch {
 export const Route = createFileRoute("/history")({
   validateSearch: parseSearch,
   head: () => ({
-    meta: pageMeta("تاریخچهٔ قیمت", "قیمت‌های گذشتهٔ ارز، طلا، سکه، ارز دیجیتال و خودرو در بازه‌های مختلف."),
+    meta: pageMeta(
+      "تاریخچهٔ قیمت",
+      "قیمت‌های گذشتهٔ ارز، طلا، سکه، ارز دیجیتال و خودرو در بازه‌های مختلف.",
+    ),
   }),
   component: HistoryPage,
 });
@@ -57,7 +60,10 @@ function HistoryPage() {
 
   return (
     <>
-      <PageHeader title="تاریخچهٔ قیمت" description="یک دارایی و بازهٔ زمانی انتخاب کنید تا قیمت‌های گذشته‌اش را ببینید." />
+      <PageHeader
+        title="تاریخچهٔ قیمت"
+        description="یک دارایی و بازهٔ زمانی انتخاب کنید تا قیمت‌های گذشته‌اش را ببینید."
+      />
       <Container className="space-y-4 py-6">
         <div className="grid gap-3 md:grid-cols-[minmax(0,20rem)_auto] md:items-end md:justify-between">
           <div>
@@ -121,11 +127,14 @@ function HistoryPage() {
                 <tbody className="divide-y">
                   {rows.map((row) => (
                     <tr key={row.t}>
-                      <td className="px-3 py-2.5 text-muted-foreground tabular-nums sm:px-4" suppressHydrationWarning>
+                      <td
+                        className="px-3 py-2.5 text-muted-foreground sm:px-4"
+                        suppressHydrationWarning
+                      >
                         {formatFullDate(row.t)}
                         {intraday ? `، ${formatTime(row.t)}` : ""}
                       </td>
-                      <td className="px-3 py-2.5 font-medium tabular-nums sm:px-4">{formatNumber(row.price)}</td>
+                      <td className="px-3 py-2.5 font-medium sm:px-4">{formatNumber(row.price)}</td>
                       <td className="px-3 py-2.5 sm:px-4">
                         <ChangeBadge value={row.change} />
                       </td>

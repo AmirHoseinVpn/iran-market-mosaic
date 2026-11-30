@@ -1,5 +1,13 @@
 import { useId } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { formatDate, formatTime } from "@/lib/format";
 import type { RangeKey } from "@/lib/market/types";
@@ -40,8 +48,16 @@ export function SeriesChart({
         <AreaChart data={data} margin={{ top: 8, right: 0, left: 8, bottom: 0 }}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={series[0]?.color ?? "var(--chart-1)"} stopOpacity={0.22} />
-              <stop offset="100%" stopColor={series[0]?.color ?? "var(--chart-1)"} stopOpacity={0} />
+              <stop
+                offset="0%"
+                stopColor={series[0]?.color ?? "var(--chart-1)"}
+                stopOpacity={0.22}
+              />
+              <stop
+                offset="100%"
+                stopColor={series[0]?.color ?? "var(--chart-1)"}
+                stopOpacity={0}
+              />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -83,7 +99,7 @@ export function SeriesChart({
                     <div key={s.key} className="flex items-center gap-2 py-0.5">
                       <span className="size-2 rounded-full" style={{ backgroundColor: s.color }} />
                       {series.length > 1 && <span>{s.label}</span>}
-                      <span className="ms-auto font-semibold tabular-nums">{formatValue(row[s.key] ?? 0)}</span>
+                      <span className="ms-auto font-semibold">{formatValue(row[s.key] ?? 0)}</span>
                     </div>
                   ))}
                 </div>

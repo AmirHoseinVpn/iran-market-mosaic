@@ -6,7 +6,9 @@ import { pageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/currencies")({
   validateSearch: parseTableSearch,
-  head: () => ({ meta: pageMeta("قیمت ارز", "نرخ ارز در بازار آزاد ایران و نرخ‌های رسمی جهانی در بگوچند.") }),
+  head: () => ({
+    meta: pageMeta("قیمت ارز", "نرخ ارز در بازار آزاد ایران و نرخ‌های رسمی جهانی در بگوچند."),
+  }),
   component: Page,
 });
 

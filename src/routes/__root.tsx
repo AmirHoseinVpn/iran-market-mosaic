@@ -88,10 +88,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "بگوچند | هرچی می‌خوای، قیمتش رو بدون!" },
-      { name: "description", content: "بگوچند؛ قیمت ارز، طلا و سکه، ارز دیجیتال و خودرو در ایران، ساده و سریع." },
+      {
+        name: "description",
+        content: "بگوچند؛ قیمت ارز، طلا و سکه، ارز دیجیتال و خودرو در ایران، ساده و سریع.",
+      },
       { name: "author", content: "بگوچند" },
       { property: "og:title", content: "بگوچند | هرچی می‌خوای، قیمتش رو بدون!" },
-      { property: "og:description", content: "بگوچند؛ قیمت ارز، طلا و سکه، ارز دیجیتال و خودرو در ایران، ساده و سریع." },
+      {
+        property: "og:description",
+        content: "بگوچند؛ قیمت ارز، طلا و سکه، ارز دیجیتال و خودرو در ایران، ساده و سریع.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

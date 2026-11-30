@@ -2,7 +2,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 
-import { AssetIcon, CATEGORY_ICON, CATEGORY_TONE, ChangeBadge, PriceValue } from "@/components/market/bits";
+import {
+  AssetIcon,
+  CATEGORY_ICON,
+  CATEGORY_TONE,
+  ChangeBadge,
+  PriceValue,
+} from "@/components/market/bits";
 import { getPopularAssets, searchAssets, searchCategories } from "@/lib/market/repository";
 import type { Asset, CategoryInfo } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
@@ -10,7 +16,10 @@ import { cn } from "@/lib/utils";
 type Item = { kind: "category"; category: CategoryInfo } | { kind: "asset"; asset: Asset };
 
 function buildItems(query: string): Item[] {
-  if (query.trim() === "") return getPopularAssets().slice(0, 6).map((asset) => ({ kind: "asset", asset }));
+  if (query.trim() === "")
+    return getPopularAssets()
+      .slice(0, 6)
+      .map((asset) => ({ kind: "asset", asset }));
   return [
     ...searchCategories(query).map((category): Item => ({ kind: "category", category })),
     ...searchAssets(query).map((asset): Item => ({ kind: "asset", asset })),
@@ -109,7 +118,12 @@ export function GlobalSearch({
           <p className="border-b px-4 py-2 text-xs text-muted-foreground">
             {empty ? "جستجوهای پرطرفدار" : items.length > 0 ? "نتیجه‌ها" : "نتیجه‌ای پیدا نشد"}
           </p>
-          <ul id={listId} role="listbox" aria-label="پیشنهادهای جستجو" className="max-h-[22rem] overflow-y-auto py-1">
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="پیشنهادهای جستجو"
+            className="max-h-[22rem] overflow-y-auto py-1"
+          >
             {items.map((item, i) => {
               const Icon = item.kind === "category" ? CATEGORY_ICON[item.category.key] : null;
               return (
@@ -138,7 +152,9 @@ export function GlobalSearch({
                           {Icon && <Icon className="size-5" aria-hidden="true" />}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold">قیمت {item.category.label}</span>
+                          <span className="block truncate font-semibold">
+                            قیمت {item.category.label}
+                          </span>
                           <span className="block truncate text-xs text-muted-foreground">
                             {item.category.description}
                           </span>
@@ -152,7 +168,9 @@ export function GlobalSearch({
                         <AssetIcon category={item.asset.category} />
                         <span className="min-w-0">
                           <span className="block truncate font-semibold">{item.asset.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{item.asset.symbol}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {item.asset.symbol}
+                          </span>
                         </span>
                       </span>
                       <span className="flex flex-col items-end">
