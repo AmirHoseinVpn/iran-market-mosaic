@@ -1,5 +1,6 @@
 import { normalizeFa } from "@/lib/format";
 import { CATEGORIES, CATEGORY_ORDER, DEMO_ASSETS, POPULAR_IDS } from "./demo-data";
+import { PRICE_KINDS } from "./types";
 import type { Asset, CategoryInfo, CategoryKey, PricePoint, RangeKey } from "./types";
 
 /**
@@ -40,29 +41,59 @@ export function getRelatedAssets(asset: Asset, limit = 5): Asset[] {
   const sameGroup = DEMO_ASSETS.filter(
     (a) => a.id !== asset.id && a.category === asset.category && a.group === asset.group,
   );
+  // The same thing quoted in another market (e.g. free-market vs official dollar) comes first.
+  const twins =
+    asset.category === "currency"
+      ? DEMO_ASSETS.filter(
+          (a) => a.id !== asset.id && a.category === "currency" && a.symbol === asset.symbol,
+        )
+      : [];
   const sameCategory = DEMO_ASSETS.filter(
     (a) => a.id !== asset.id && a.category === asset.category && a.group !== asset.group,
   );
-  return [...sameGroup, ...sameCategory].slice(0, limit);
+  return [...new Set([...twins, ...sameGroup, ...sameCategory])].slice(0, limit);
 }
 
 export function getUsdRate(): number {
   return getAsset("usd")?.price ?? 0;
 }
 
-/** Text search across names, symbols and keywords, tolerant of half-spaces and ی/ک variants. */
-export function searchAssets(query: string, limit = 8): Asset[] {
-  const q = normalizeFa(query).replace(/^قیمت/, "");
+const stripPrice = (q: string) => q.replace(/^قیمت/, "");
+
+/**
+ * Text search across Persian names, English names, symbols and aliases, tolerant of
+ * half-spaces, ی/ک variants and Latin or Persian digits. Best match first; each asset once.
+ */
+export function searchAssets(query: string, limit = 10): Asset[] {
+  const q = stripPrice(normalizeFa(query));
   if (!q) return [];
+  const tokens = query
+    .split(/[\s\u200c]+/)
+    .map(normalizeFa)
+    .filter((t) => t !== "" && t !== "قیمت");
+  const long = q.length >= 2;
   const scored: { asset: Asset; score: number }[] = [];
   for (const asset of DEMO_ASSETS) {
     const name = normalizeFa(asset.name);
-    const symbol = normalizeFa(asset.symbol);
+    const others = [asset.symbol, asset.nameEn ?? "", ...asset.keywords]
+      .map(normalizeFa)
+      .filter(Boolean);
     let score = 0;
-    if (name === q || symbol === q) score = 4;
-    else if (name.startsWith(q) || symbol.startsWith(q)) score = 3;
-    else if (name.includes(q)) score = 2;
-    else if (asset.keywords.some((k) => normalizeFa(k).includes(q))) score = 1;
+    if (name === q) score = 100;
+    else if (others.includes(q)) score = 95;
+    else if (name.startsWith(q)) score = 80;
+    else if (long && others.some((o) => o.startsWith(q))) score = 70;
+    else if (long && name.includes(q)) score = 60;
+    else if (long) {
+      const hay = [
+        name,
+        ...others,
+        normalizeFa(PRICE_KINDS[asset.priceKind].label),
+        normalizeFa(CATEGORIES[asset.category].label),
+      ].join(" ");
+      if (tokens.length > 1 && tokens.every((t) => hay.includes(t))) score = 50;
+      else if (others.some((o) => o.includes(q))) score = 40;
+    }
     if (score > 0) scored.push({ asset, score });
   }
   return scored
@@ -72,12 +103,11 @@ export function searchAssets(query: string, limit = 8): Asset[] {
 }
 
 export function searchCategories(query: string): CategoryInfo[] {
-  const q = normalizeFa(query).replace(/^قیمت/, "");
-  if (!q) return [];
-  return getCategories().filter((c) => {
-    const terms = [c.label, ...c.keywords].map(normalizeFa);
-    return terms.some((t) => t.includes(q) || q.includes(t));
-  });
+  const q = stripPrice(normalizeFa(query));
+  if (q.length < 2) return [];
+  return getCategories().filter((c) =>
+    [c.label, ...c.keywords].map(normalizeFa).some((t) => t.startsWith(q)),
+  );
 }
 
 // ---- Price history (deterministic demo series) ----

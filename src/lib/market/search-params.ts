@@ -9,6 +9,10 @@ export interface TableSearch {
   sort?: SortKey;
   dir?: SortDir;
   g?: string;
+  /** Vehicle condition filter. */
+  c?: "new" | "used";
+  /** Set when the full list is shown instead of the first page. */
+  show?: "all";
 }
 
 export type TableSearchPatch = { [K in keyof TableSearch]?: TableSearch[K] | undefined };
@@ -25,6 +29,9 @@ export function parseTableSearch(search: Record<string, unknown>): TableSearch {
   if (dir === "asc" || dir === "desc") out.dir = dir;
   const g = str(search["g"]);
   if (g) out.g = g;
+  const c = search["c"];
+  if (c === "new" || c === "used") out.c = c;
+  if (search["show"] === "all") out.show = "all";
   return out;
 }
 

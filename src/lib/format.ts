@@ -19,6 +19,11 @@ export function formatCompact(value: number): string {
   );
 }
 
+/** Compact band such as «۹۶۰ میلیون تا ۱٫۰۹ میلیارد تومان». */
+export function formatRange(low: number, high: number, unit: string): string {
+  return `${formatCompact(low)} تا ${formatCompact(high)} ${unit}`;
+}
+
 /** Parses user input written with Persian, Arabic or Latin digits. Returns null when invalid. */
 export function parseLocalizedNumber(input: string): number | null {
   const normalized = input

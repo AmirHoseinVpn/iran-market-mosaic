@@ -1,4 +1,13 @@
-import type { Asset, AssetFact, AssetStatus, CategoryInfo, CategoryKey, Unit } from "./types";
+import type {
+  Asset,
+  AssetFact,
+  AssetStatus,
+  CategoryInfo,
+  CategoryKey,
+  PriceKind,
+  Unit,
+  VehicleInfo,
+} from "./types";
 
 /**
  * DEMO DATA ONLY. Every price below is a round placeholder, not a market quote.
@@ -13,18 +22,32 @@ export const CATEGORIES: Record<CategoryKey, CategoryInfo> = {
     description: "۵۰ ارز دیجیتال برتر بر اساس رتبهٔ بازار",
     to: "/crypto",
     groups: [],
-    keywords: ["رمزارز", "کریپتو", "ارزدیجیتال"],
+    keywords: ["رمزارز", "کریپتو", "crypto"],
   },
   currency: {
     key: "currency",
     label: "ارز",
-    description: "نرخ بازار آزاد ایران و نرخ‌های رسمی جهانی",
+    description: "بازار آزاد ایران، نرخ مرجع رسمی و مرکز مبادله؛ هر کدام جدا",
     to: "/currencies",
     groups: [
-      { key: "free", label: "بازار آزاد" },
-      { key: "official", label: "نرخ رسمی" },
+      {
+        key: "free",
+        label: "بازار آزاد ایران",
+        description: "نرخ خرید و فروش اسکناس در بازار آزاد ایران، به تومان.",
+      },
+      {
+        key: "official",
+        label: "نرخ مرجع رسمی",
+        description:
+          "نرخ اعلامی مرجع رسمی. این نرخ با قیمت بازار آزاد یکی نیست و در بازار آزاد با آن معامله نمی‌شود.",
+      },
+      {
+        key: "exchange",
+        label: "مرکز مبادله",
+        description: "نرخ مرکز مبادلهٔ ارز و طلای ایران؛ از بازار آزاد و نرخ مرجع رسمی جداست.",
+      },
     ],
-    keywords: ["ارز", "دلار", "صرافی"],
+    keywords: ["صرافی", "نرخ ارز"],
   },
   gold: {
     key: "gold",
@@ -56,6 +79,8 @@ export const CATEGORY_ORDER: CategoryKey[] = ["crypto", "currency", "gold", "car
 
 /** Fixed timestamp so demo "last updated" values never pretend to be live. */
 const DEMO_BASE = Date.UTC(2026, 10, 29, 9, 0, 0);
+/** Shown wherever a source name appears, until real sources are connected. */
+const DEMO_SOURCE = "نمونهٔ نمایشی (بدون منبع واقعی)";
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -72,6 +97,9 @@ interface Extra {
   facts?: AssetFact[];
   keywords?: string[];
   flat?: boolean;
+  en?: string;
+  kind?: PriceKind;
+  vehicle?: VehicleInfo;
 }
 
 const VOLATILITY: Record<CategoryKey, number> = {
@@ -80,6 +108,14 @@ const VOLATILITY: Record<CategoryKey, number> = {
   gold: 0.45,
   car: 0.25,
 };
+
+function defaultKind(category: CategoryKey, group: string): PriceKind {
+  if (category === "crypto") return "global";
+  if (category === "currency")
+    return group === "official" ? "official" : group === "exchange" ? "exchange" : "free";
+  if (category === "gold") return group === "metal" ? "global" : "market";
+  return "car-new";
+}
 
 function asset(
   id: string,
@@ -104,148 +140,378 @@ function asset(
     category,
     group,
     unit,
+    priceKind: extra.kind ?? defaultKind(category, group),
     price: status === "unavailable" ? null : price,
     change: status === "unavailable" ? null : change,
     updatedAt: new Date(DEMO_BASE - minutesAgo * 60_000).toISOString(),
     status,
+    source: DEMO_SOURCE,
     facts: extra.facts ?? [],
     keywords: extra.keywords ?? [],
   };
   if (extra.rank !== undefined) base.rank = extra.rank;
+  if (extra.en !== undefined) base.nameEn = extra.en;
+  if (extra.vehicle !== undefined) base.vehicle = extra.vehicle;
   return base;
 }
 
+/** Rank is passed in here only for the demo; real data supplies it per refresh. */
 const crypto = (
   rank: number,
   id: string,
   name: string,
   symbol: string,
+  en: string,
   price: number,
   extra: Extra = {},
-) =>
-  asset(id, name, symbol, "crypto", "all", "دلار", price, {
-    rank,
-    facts: [
-      {
-        label: "رتبهٔ بازار",
-        value: `رتبهٔ نمایشی ${new Intl.NumberFormat("fa-IR").format(rank)}`,
-      },
-      { label: "نماد", value: symbol },
-    ],
-    ...extra,
-  });
+) => asset(id, name, symbol, "crypto", "all", "دلار", price, { rank, en, ...extra });
 
-const car = (
+const cur = (
   id: string,
   name: string,
-  group: string,
-  maker: string,
-  condition: "صفر" | "کارکرده",
-  year: string,
+  symbol: string,
+  en: string,
+  group: "free" | "official" | "exchange",
   price: number,
-) =>
-  asset(id, name, `${condition} · مدل ${year}`, "car", group, "تومان", price, {
-    facts: [
-      { label: "سازنده", value: maker },
-      { label: "وضعیت", value: condition },
-      { label: "مدل", value: year },
-    ],
-    keywords: [maker, condition, "خودرو", "ماشین"],
-  });
+  extra: Extra = {},
+) => asset(id, name, symbol, "currency", group, "تومان", price, { en, ...extra });
+
+const round = (n: number, step: number) => Math.round(n / step) * step;
+
+interface CarInput {
+  id: string;
+  name: string;
+  en: string;
+  group: "domestic" | "assembled" | "imported";
+  maker: string;
+  trim: string;
+  year: string;
+  price: number;
+  /** Set for used cars. */
+  used?: { mileageKm: number; body: string };
+  keywords?: string[];
+}
+
+function car(c: CarInput): Asset {
+  const h = hash(c.id);
+  const isUsed = c.used !== undefined;
+  const step = 10_000_000;
+  const vehicle: VehicleInfo = {
+    maker: c.maker,
+    condition: isUsed ? "used" : "new",
+    modelYear: c.year,
+    trim: c.trim,
+    mileageKm: c.used?.mileageKm ?? null,
+    bodyCondition: c.used?.body ?? null,
+    factoryPrice:
+      isUsed || c.group === "imported"
+        ? null
+        : round(c.price * (c.group === "domestic" ? 0.7 : 0.82), step),
+    estimateRange: isUsed
+      ? { low: round(c.price * 0.94, step), high: round(c.price * 1.06, step) }
+      : null,
+    listing: {
+      range: { low: round(c.price * 0.96, step), high: round(c.price * 1.09, step) },
+      sampleCount: 20 + (h % 60),
+      periodDays: 7,
+    },
+  };
+  return asset(
+    c.id,
+    c.name,
+    `${isUsed ? "کارکرده" : "صفر"} · مدل ${c.year}`,
+    "car",
+    c.group,
+    "تومان",
+    c.price,
+    {
+      en: c.en,
+      kind: isUsed ? "car-used" : "car-new",
+      vehicle,
+      keywords: [c.maker, isUsed ? "کارکرده" : "صفر", ...(c.keywords ?? [])],
+    },
+  );
+}
 
 export const DEMO_ASSETS: Asset[] = [
   // ارز دیجیتال
-  crypto(1, "btc", "بیت‌کوین", "BTC", 100_000, { keywords: ["bitcoin"] }),
-  crypto(2, "eth", "اتریوم", "ETH", 4_000, { keywords: ["ethereum", "اتر"] }),
-  crypto(3, "usdt", "تتر", "USDT", 1, { flat: true, keywords: ["tether"] }),
-  crypto(4, "bnb", "بایننس‌کوین", "BNB", 800),
-  crypto(5, "sol", "سولانا", "SOL", 200, { keywords: ["solana"] }),
-  crypto(6, "xrp", "ریپل", "XRP", 2, { keywords: ["ripple"] }),
-  crypto(7, "usdc", "یواس‌دی کوین", "USDC", 1, { flat: true }),
-  crypto(8, "doge", "دوج‌کوین", "DOGE", 0.2, { keywords: ["dogecoin"] }),
-  crypto(9, "ada", "کاردانو", "ADA", 0.5, { keywords: ["cardano"] }),
-  crypto(10, "trx", "ترون", "TRX", 0.3, { keywords: ["tron"] }),
-  crypto(11, "ton", "تون‌کوین", "TON", 3, { keywords: ["toncoin"] }),
-  crypto(12, "avax", "آوالانچ", "AVAX", 25),
-  crypto(13, "link", "چین‌لینک", "LINK", 15),
-  crypto(14, "dot", "پولکادات", "DOT", 4),
-  crypto(15, "ltc", "لایت‌کوین", "LTC", 100, { keywords: ["litecoin"] }),
-  crypto(16, "xlm", "استلار", "XLM", 0.4, { status: "stale" }),
+  crypto(1, "btc", "بیت‌کوین", "BTC", "Bitcoin", 100_000, { keywords: ["بیت"] }),
+  crypto(2, "eth", "اتریوم", "ETH", "Ethereum", 4_000, { keywords: ["اتر", "اتریوم"] }),
+  crypto(3, "usdt", "تتر", "USDT", "Tether", 1, { flat: true, keywords: ["دلار تتر"] }),
+  crypto(4, "bnb", "بایننس‌کوین", "BNB", "BNB", 800, { keywords: ["بی‌ان‌بی", "binance"] }),
+  crypto(5, "sol", "سولانا", "SOL", "Solana", 200),
+  crypto(6, "xrp", "ریپل", "XRP", "XRP", 2, { keywords: ["ripple", "ایکس‌آرپی"] }),
+  crypto(7, "usdc", "یواس‌دی کوین", "USDC", "USD Coin", 1, { flat: true }),
+  crypto(8, "doge", "دوج‌کوین", "DOGE", "Dogecoin", 0.2, { keywords: ["دوج"] }),
+  crypto(9, "ada", "کاردانو", "ADA", "Cardano", 0.5),
+  crypto(10, "trx", "ترون", "TRX", "TRON", 0.3),
+  crypto(11, "ton", "تون‌کوین", "TON", "Toncoin", 3, { keywords: ["تون"] }),
+  crypto(12, "avax", "آوالانچ", "AVAX", "Avalanche", 25, { keywords: ["اولانچ"] }),
+  crypto(13, "link", "چین‌لینک", "LINK", "Chainlink", 15),
+  crypto(14, "dot", "پولکادات", "DOT", "Polkadot", 4),
+  crypto(15, "ltc", "لایت‌کوین", "LTC", "Litecoin", 100),
+  crypto(16, "xlm", "استلار", "XLM", "Stellar", 0.4, { status: "stale" }),
 
-  // ارز — بازار آزاد
-  asset("usd", "دلار آمریکا", "USD", "currency", "free", "تومان", 100_000, {
-    keywords: ["دلار", "dollar"],
+  // ارز — بازار آزاد ایران
+  cur("usd", "دلار آمریکا", "USD", "US Dollar", "free", 100_000, {
+    keywords: ["دلار", "دلار آزاد", "دلار بازار آزاد", "dollar"],
   }),
-  asset("eur", "یورو", "EUR", "currency", "free", "تومان", 110_000, { keywords: ["euro"] }),
-  asset("gbp", "پوند انگلیس", "GBP", "currency", "free", "تومان", 130_000, { keywords: ["پوند"] }),
-  asset("aed", "درهم امارات", "AED", "currency", "free", "تومان", 27_000, { keywords: ["درهم"] }),
-  asset("try", "لیر ترکیه", "TRY", "currency", "free", "تومان", 3_000, {
+  cur("eur", "یورو", "EUR", "Euro", "free", 110_000, { keywords: ["یورو آزاد"] }),
+  cur("gbp", "پوند انگلیس", "GBP", "British Pound", "free", 130_000, {
+    keywords: ["پوند", "پوند آزاد"],
+  }),
+  cur("aed", "درهم امارات", "AED", "UAE Dirham", "free", 27_000, { keywords: ["درهم"] }),
+  cur("try", "لیر ترکیه", "TRY", "Turkish Lira", "free", 3_000, {
     keywords: ["لیر"],
     status: "stale",
   }),
-  asset("cad", "دلار کانادا", "CAD", "currency", "free", "تومان", 72_000),
-  asset("aud", "دلار استرالیا", "AUD", "currency", "free", "تومان", 65_000),
-  asset("cny", "یوان چین", "CNY", "currency", "free", "تومان", 14_000, { keywords: ["یوان"] }),
-  // ارز — نرخ رسمی
-  asset("usd-official", "دلار آمریکا (رسمی)", "USD", "currency", "official", "تومان", 60_000),
-  asset("eur-official", "یورو (رسمی)", "EUR", "currency", "official", "تومان", 66_000),
-  asset("gbp-official", "پوند انگلیس (رسمی)", "GBP", "currency", "official", "تومان", 78_000),
-  asset("chf-official", "فرانک سوئیس (رسمی)", "CHF", "currency", "official", "تومان", 70_000),
-  asset("jpy-official", "۱۰۰ ین ژاپن (رسمی)", "JPY", "currency", "official", "تومان", 40_000),
-  asset("inr-official", "روپیهٔ هند (رسمی)", "INR", "currency", "official", "تومان", 700),
+  cur("cad", "دلار کانادا", "CAD", "Canadian Dollar", "free", 72_000),
+  cur("aud", "دلار استرالیا", "AUD", "Australian Dollar", "free", 65_000),
+  cur("cny", "یوان چین", "CNY", "Chinese Yuan", "free", 14_000, { keywords: ["یوان"] }),
+  // ارز — نرخ مرجع رسمی
+  cur("usd-official", "دلار آمریکا (رسمی)", "USD", "US Dollar", "official", 60_000, {
+    keywords: ["دلار رسمی", "دلار دولتی"],
+  }),
+  cur("eur-official", "یورو (رسمی)", "EUR", "Euro", "official", 66_000, {
+    keywords: ["یورو رسمی"],
+  }),
+  cur("gbp-official", "پوند انگلیس (رسمی)", "GBP", "British Pound", "official", 78_000),
+  cur("chf-official", "فرانک سوئیس (رسمی)", "CHF", "Swiss Franc", "official", 70_000, {
+    keywords: ["فرانک"],
+  }),
+  cur("jpy-official", "۱۰۰ ین ژاپن (رسمی)", "JPY", "Japanese Yen", "official", 40_000, {
+    keywords: ["ین"],
+  }),
+  cur("inr-official", "روپیهٔ هند (رسمی)", "INR", "Indian Rupee", "official", 700, {
+    keywords: ["روپیه"],
+  }),
+  // ارز — مرکز مبادله
+  cur("usd-exchange", "دلار آمریکا (مرکز مبادله)", "USD", "US Dollar", "exchange", 75_000, {
+    keywords: ["دلار مبادله‌ای", "دلار نیما", "دلار حواله"],
+  }),
+  cur("eur-exchange", "یورو (مرکز مبادله)", "EUR", "Euro", "exchange", 82_000, {
+    keywords: ["یورو مبادله‌ای"],
+  }),
+  cur("aed-exchange", "درهم امارات (مرکز مبادله)", "AED", "UAE Dirham", "exchange", 20_500, {
+    status: "unavailable",
+  }),
 
   // طلا و سکه
   asset("gold-18", "طلای ۱۸ عیار", "هر گرم", "gold", "gold", "تومان", 10_000_000, {
-    keywords: ["گرم طلا", "طلا"],
+    en: "18K Gold",
+    keywords: ["طلا", "گرم طلا", "طلا ۱۸"],
   }),
   asset("gold-24", "طلای ۲۴ عیار", "هر گرم", "gold", "gold", "تومان", 13_300_000, {
-    keywords: ["طلا"],
+    en: "24K Gold",
+    keywords: ["طلا ۲۴"],
   }),
   asset("mesghal", "مثقال طلا", "هر مثقال", "gold", "gold", "تومان", 43_000_000, {
-    keywords: ["آبشده"],
+    keywords: ["آبشده", "مظنه"],
   }),
   asset("gold-used", "طلای دست دوم", "هر گرم", "gold", "gold", "تومان", 9_800_000),
   asset("coin-emami", "سکه امامی", "طرح جدید", "gold", "coin", "تومان", 100_000_000, {
-    keywords: ["سکه تمام", "سکه"],
+    keywords: ["سکه", "سکه تمام", "تمام سکه", "سکه طرح جدید"],
   }),
   asset("coin-bahar", "سکه بهار آزادی", "طرح قدیم", "gold", "coin", "تومان", 95_000_000, {
-    keywords: ["سکه"],
+    keywords: ["سکه طرح قدیم"],
   }),
-  asset("coin-half", "نیم‌سکه", "نیم", "gold", "coin", "تومان", 55_000_000),
-  asset("coin-quarter", "ربع‌سکه", "ربع", "gold", "coin", "تومان", 30_000_000),
+  asset("coin-half", "نیم‌سکه", "نیم", "gold", "coin", "تومان", 55_000_000, {
+    keywords: ["نیم سکه", "سکه نیم"],
+  }),
+  asset("coin-quarter", "ربع‌سکه", "ربع", "gold", "coin", "تومان", 30_000_000, {
+    keywords: ["ربع سکه", "سکه ربع"],
+  }),
   asset("coin-gram", "سکه گرمی", "یک گرم", "gold", "coin", "تومان", 15_000_000),
-  asset("ounce-gold", "انس طلا", "XAU", "gold", "metal", "دلار", 4_000, { keywords: ["اونس"] }),
-  asset("ounce-silver", "انس نقره", "XAG", "gold", "metal", "دلار", 50, {
-    keywords: ["نقره", "اونس"],
+  asset("ounce-gold", "انس طلا", "XAU", "gold", "metal", "دلار", 4_000, {
+    en: "Gold Ounce",
+    keywords: ["اونس طلا", "طلای جهانی"],
   }),
-  asset("platinum", "پلاتین", "XPT", "gold", "metal", "دلار", 1_500),
-  asset("palladium", "پالادیوم", "XPD", "gold", "metal", "دلار", 1_200, { status: "unavailable" }),
+  asset("ounce-silver", "انس نقره", "XAG", "gold", "metal", "دلار", 50, {
+    en: "Silver Ounce",
+    keywords: ["نقره", "اونس نقره"],
+  }),
+  asset("platinum", "پلاتین", "XPT", "gold", "metal", "دلار", 1_500, { en: "Platinum" }),
+  asset("palladium", "پالادیوم", "XPD", "gold", "metal", "دلار", 1_200, {
+    en: "Palladium",
+    status: "unavailable",
+  }),
 
-  // خودرو
-  car("peugeot-207", "پژو ۲۰۷ دستی", "domestic", "ایران‌خودرو", "صفر", "۱۴۰۵", 1_000_000_000),
-  car("soren-plus", "سمند سورن پلاس", "domestic", "ایران‌خودرو", "صفر", "۱۴۰۵", 800_000_000),
-  car("tara", "تارا دستی", "domestic", "ایران‌خودرو", "صفر", "۱۴۰۵", 1_100_000_000),
-  car("dena-plus", "دنا پلاس توربو", "domestic", "ایران‌خودرو", "صفر", "۱۴۰۵", 1_300_000_000),
-  car("quick", "کوییک GXR", "domestic", "سایپا", "صفر", "۱۴۰۵", 600_000_000),
-  car("shahin", "شاهین G", "domestic", "سایپا", "صفر", "۱۴۰۵", 900_000_000),
-  car(
-    "peugeot-206-used",
-    "پژو ۲۰۶ تیپ ۲",
-    "domestic",
-    "ایران‌خودرو",
-    "کارکرده",
-    "۱۴۰۰",
-    650_000_000,
-  ),
-  car("pride-131-used", "پراید ۱۳۱", "domestic", "سایپا", "کارکرده", "۱۳۹۸", 350_000_000),
-  car("jac-s5", "جک S5", "assembled", "کرمان‌موتور", "صفر", "۱۴۰۵", 2_000_000_000),
-  car("mvm-x22", "ام‌وی‌ام X22 پرو", "assembled", "مدیران‌خودرو", "صفر", "۱۴۰۵", 1_400_000_000),
-  car("tiggo-7", "چری تیگو ۷ پرو", "assembled", "مدیران‌خودرو", "صفر", "۱۴۰۵", 2_500_000_000),
-  car("fidelity", "فیدلیتی پرایم", "assembled", "بهمن‌موتور", "صفر", "۱۴۰۵", 3_000_000_000),
-  car("haima-s7-used", "هایما S7", "assembled", "ایران‌خودرو", "کارکرده", "۱۴۰۱", 1_700_000_000),
-  car("corolla", "تویوتا کرولا", "imported", "تویوتا", "صفر", "۲۰۲۶", 4_000_000_000),
-  car("elantra", "هیوندای النترا", "imported", "هیوندای", "صفر", "۲۰۲۶", 3_500_000_000),
-  car("sportage-used", "کیا اسپورتیج", "imported", "کیا", "کارکرده", "۲۰۱۷", 5_000_000_000),
+  // خودرو — صفر
+  car({
+    id: "peugeot-207",
+    name: "پژو ۲۰۷ دستی",
+    en: "Peugeot 207",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    trim: "دستی",
+    year: "۱۴۰۵",
+    price: 1_000_000_000,
+    keywords: ["۲۰۷", "پژو"],
+  }),
+  car({
+    id: "soren-plus",
+    name: "سمند سورن پلاس",
+    en: "Samand Soren Plus",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    trim: "پلاس",
+    year: "۱۴۰۵",
+    price: 800_000_000,
+    keywords: ["سورن", "سمند"],
+  }),
+  car({
+    id: "tara",
+    name: "تارا دستی",
+    en: "Tara",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    trim: "دستی",
+    year: "۱۴۰۵",
+    price: 1_100_000_000,
+  }),
+  car({
+    id: "dena-plus",
+    name: "دنا پلاس توربو",
+    en: "Dena Plus Turbo",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    trim: "توربو دستی",
+    year: "۱۴۰۵",
+    price: 1_300_000_000,
+    keywords: ["دنا"],
+  }),
+  car({
+    id: "quick",
+    name: "کوییک GXR",
+    en: "Quick GXR",
+    group: "domestic",
+    maker: "سایپا",
+    trim: "GXR",
+    year: "۱۴۰۵",
+    price: 600_000_000,
+    keywords: ["کوئیک"],
+  }),
+  car({
+    id: "shahin",
+    name: "شاهین G",
+    en: "Shahin G",
+    group: "domestic",
+    maker: "سایپا",
+    trim: "G دستی",
+    year: "۱۴۰۵",
+    price: 900_000_000,
+  }),
+  car({
+    id: "jac-s5",
+    name: "جک S5",
+    en: "JAC S5",
+    group: "assembled",
+    maker: "کرمان‌موتور",
+    trim: "اتوماتیک",
+    year: "۱۴۰۵",
+    price: 2_000_000_000,
+  }),
+  car({
+    id: "mvm-x22",
+    name: "ام‌وی‌ام X22 پرو",
+    en: "MVM X22 Pro",
+    group: "assembled",
+    maker: "مدیران‌خودرو",
+    trim: "پرو اتوماتیک",
+    year: "۱۴۰۵",
+    price: 1_400_000_000,
+  }),
+  car({
+    id: "tiggo-7",
+    name: "چری تیگو ۷ پرو",
+    en: "Chery Tiggo 7 Pro",
+    group: "assembled",
+    maker: "مدیران‌خودرو",
+    trim: "پرو",
+    year: "۱۴۰۵",
+    price: 2_500_000_000,
+    keywords: ["تیگو"],
+  }),
+  car({
+    id: "fidelity",
+    name: "فیدلیتی پرایم",
+    en: "Fidelity Prime",
+    group: "assembled",
+    maker: "بهمن‌موتور",
+    trim: "۷ نفره",
+    year: "۱۴۰۵",
+    price: 3_000_000_000,
+  }),
+  car({
+    id: "corolla",
+    name: "تویوتا کرولا",
+    en: "Toyota Corolla",
+    group: "imported",
+    maker: "تویوتا",
+    trim: "هیبرید",
+    year: "۲۰۲۶",
+    price: 4_000_000_000,
+    keywords: ["کرولا"],
+  }),
+  car({
+    id: "elantra",
+    name: "هیوندای النترا",
+    en: "Hyundai Elantra",
+    group: "imported",
+    maker: "هیوندای",
+    trim: "فول",
+    year: "۲۰۲۶",
+    price: 3_500_000_000,
+    keywords: ["النترا"],
+  }),
+  // خودرو — کارکرده
+  car({
+    id: "peugeot-206-used",
+    name: "پژو ۲۰۶ تیپ ۲",
+    en: "Peugeot 206",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    trim: "تیپ ۲",
+    year: "۱۴۰۰",
+    price: 650_000_000,
+    used: { mileageKm: 80_000, body: "بدون رنگ" },
+    keywords: ["۲۰۶", "پژو"],
+  }),
+  car({
+    id: "pride-131-used",
+    name: "پراید ۱۳۱",
+    en: "Pride 131",
+    group: "domestic",
+    maker: "سایپا",
+    trim: "SE",
+    year: "۱۳۹۸",
+    price: 350_000_000,
+    used: { mileageKm: 140_000, body: "یک لکه رنگ" },
+    keywords: ["پراید"],
+  }),
+  car({
+    id: "haima-s7-used",
+    name: "هایما S7",
+    en: "Haima S7",
+    group: "assembled",
+    maker: "ایران‌خودرو",
+    trim: "توربو",
+    year: "۱۴۰۱",
+    price: 1_700_000_000,
+    used: { mileageKm: 60_000, body: "بدون رنگ" },
+  }),
+  car({
+    id: "sportage-used",
+    name: "کیا اسپورتیج",
+    en: "Kia Sportage",
+    group: "imported",
+    maker: "کیا",
+    trim: "فول",
+    year: "۲۰۱۷",
+    price: 5_000_000_000,
+    used: { mileageKm: 110_000, body: "دو لکه رنگ" },
+    keywords: ["اسپورتیج"],
+  }),
 ];
 
 export const POPULAR_IDS = [
