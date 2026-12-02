@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, Banknote, Bitcoin, CarFront, Coins, Minus } from "l
 import type { ReactNode } from "react";
 
 import { formatDate, formatNumber, formatPercent, formatTime } from "@/lib/format";
-import type { Asset, CategoryKey } from "@/lib/market/types";
+import { PRICE_KINDS } from "@/lib/market/types";
+import type { Asset, CategoryKey, PriceKind } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
 
 export const CATEGORY_ICON = {
@@ -129,7 +130,7 @@ export function UpdatedAt({
   className?: string;
 }) {
   if (asset.status === "unavailable") {
-    return <span className={cn("text-xs text-muted-foreground", className)}>—</span>;
+    return <StatusBadge status="unavailable" className={className} />;
   }
   const stale = asset.status === "stale";
   return (
@@ -146,6 +147,68 @@ export function UpdatedAt({
       )}
     </span>
   );
+}
+
+const STATUS_LABEL = { ok: "به‌روز", stale: "قدیمی", unavailable: "ناموجود" } as const;
+
+/** Explicit freshness state of a price. */
+export function StatusBadge({
+  status,
+  className,
+}: {
+  status: Asset["status"];
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+        status === "ok" && "bg-positive/12 text-positive",
+        status === "stale" && "bg-warning/15 text-warning",
+        status === "unavailable" && "bg-muted text-muted-foreground",
+        className,
+      )}
+    >
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+/** Says which market a price belongs to, so different markets are never read as one. */
+export function KindBadge({ kind, className }: { kind: PriceKind; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+        kind === "official" || kind === "exchange" || kind === "car-used"
+          ? "border-gold/50 bg-gold/10 text-gold-strong"
+          : "border-teal/40 bg-accent text-teal-strong",
+        className,
+      )}
+    >
+      {PRICE_KINDS[kind].label}
+    </span>
+  );
+}
+
+/** One-line descriptor under an asset name; tells apart items that share a name. */
+export function assetSubtitle(asset: Asset): string {
+  const v = asset.vehicle;
+  if (v) {
+    return [
+      v.condition === "used" ? "کارکرده" : "صفر",
+      `مدل ${v.modelYear}`,
+      v.trim,
+      v.mileageKm !== null ? `${formatNumber(v.mileageKm)} کیلومتر` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (asset.category === "currency")
+    return `${asset.symbol} · ${PRICE_KINDS[asset.priceKind].label}`;
+  if (asset.category === "crypto") return [asset.symbol, asset.nameEn].filter(Boolean).join(" · ");
+  return asset.symbol;
 }
 
 export function Sparkline({ values, className }: { values: number[]; className?: string }) {

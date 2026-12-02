@@ -23,7 +23,10 @@ export function getAllAssets(): Asset[] {
 }
 
 export function getAssetsByCategory(category: CategoryKey): Asset[] {
-  return DEMO_ASSETS.filter((a) => a.category === category);
+  // Ranked markets (crypto) are ordered by their current rank, whatever order the data arrives in.
+  return DEMO_ASSETS.filter((a) => a.category === category).sort(
+    (a, b) => (a.rank ?? 0) - (b.rank ?? 0),
+  );
 }
 
 export function getAsset(id: string): Asset | undefined {

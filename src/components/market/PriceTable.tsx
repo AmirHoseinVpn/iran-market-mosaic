@@ -1,13 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatRange } from "@/lib/format";
 import { getHistory } from "@/lib/market/repository";
 import type { SortDir, SortKey } from "@/lib/market/search-params";
+import { PRICE_KINDS } from "@/lib/market/types";
 import type { Asset } from "@/lib/market/types";
 import { cn } from "@/lib/utils";
 
-import { AssetIcon, ChangeBadge, PriceValue, Sparkline, UpdatedAt } from "./bits";
+import {
+  AssetIcon,
+  assetSubtitle,
+  ChangeBadge,
+  PriceValue,
+  Sparkline,
+  StatusBadge,
+  UpdatedAt,
+} from "./bits";
+
+export type TableVariant = "default" | "ranked" | "vehicle";
 
 export function sortAssets(list: Asset[], sort: SortKey | undefined, dir: SortDir): Asset[] {
   if (!sort) return list;
@@ -62,42 +73,76 @@ function SortHeader({
   );
 }
 
+const th = "px-4 py-3 text-start font-medium";
+const muted = "text-xs text-muted-foreground";
+
+function FactoryPrice({ asset }: { asset: Asset }) {
+  const price = asset.vehicle?.factoryPrice ?? null;
+  if (price === null) return <span className={muted}>اعلام نشده</span>;
+  return <PriceValue asset={{ price, unit: asset.unit }} className="text-sm font-medium" />;
+}
+
+function ListingRange({ asset }: { asset: Asset }) {
+  const listing = asset.vehicle?.listing;
+  if (!listing || asset.price === null) return <span className={muted}>—</span>;
+  return (
+    <span className="block">
+      <span className="block text-sm">
+        {formatRange(listing.range.low, listing.range.high, asset.unit)}
+      </span>
+      <span className={cn("block", muted)}>{formatNumber(listing.sampleCount)} آگهی</span>
+    </span>
+  );
+}
+
 export function PriceTable({
   assets,
   sort,
   dir,
   onSort,
-  showRank = false,
+  variant = "default",
+  caption = "جدول قیمت‌ها",
 }: {
   assets: Asset[];
   sort: SortKey | undefined;
   dir: SortDir;
   onSort: (key: SortKey) => void;
-  showRank?: boolean;
+  variant?: TableVariant;
+  caption?: string;
 }) {
-  if (assets.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed bg-card p-10 text-center">
-        <p className="font-medium">موردی پیدا نشد</p>
-        <p className="mt-1 text-sm text-muted-foreground">عبارت جستجو یا فیلتر را تغییر دهید.</p>
-      </div>
-    );
-  }
+  const ranked = variant === "ranked";
+  const vehicle = variant === "vehicle";
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       {/* Desktop: table */}
       <table className="hidden w-full text-sm md:table">
-        <caption className="sr-only">جدول قیمت‌ها — داده‌های نمایشی</caption>
+        <caption className="sr-only">{caption} — داده‌های نمایشی</caption>
         <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
           <tr>
-            {showRank && (
-              <th scope="col" className="w-12 px-4 py-3 text-start font-medium">
+            {ranked && (
+              <th scope="col" className={cn(th, "w-12")}>
                 رتبه
               </th>
             )}
             <SortHeader label="نام" sortKey="name" sort={sort} dir={dir} onSort={onSort} />
-            <SortHeader label="قیمت" sortKey="price" sort={sort} dir={dir} onSort={onSort} />
+            <SortHeader
+              label={vehicle ? "قیمت بازار / ارزش تخمینی" : "قیمت"}
+              sortKey="price"
+              sort={sort}
+              dir={dir}
+              onSort={onSort}
+            />
+            {vehicle && (
+              <>
+                <th scope="col" className={cn(th, "hidden lg:table-cell")}>
+                  قیمت کارخانه
+                </th>
+                <th scope="col" className={th}>
+                  قیمت آگهی‌ها (درخواستی)
+                </th>
+              </>
+            )}
             <SortHeader
               label="تغییر ۲۴ ساعته"
               sortKey="change"
@@ -105,18 +150,26 @@ export function PriceTable({
               dir={dir}
               onSort={onSort}
             />
-            <th scope="col" className="px-4 py-3 text-start font-medium">
-              روند هفتگی
-            </th>
-            <th scope="col" className="px-4 py-3 text-start font-medium">
+            {!vehicle && (
+              <th scope="col" className={cn(th, "hidden lg:table-cell")}>
+                روند هفتگی
+              </th>
+            )}
+            <th scope="col" className={th}>
               به‌روزرسانی
             </th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {assets.map((asset) => (
-            <tr key={asset.id} className="transition-colors hover:bg-muted/40">
-              {showRank && (
+            <tr
+              key={asset.id}
+              className={cn(
+                "transition-colors hover:bg-muted/40",
+                asset.status === "unavailable" && "bg-muted/30",
+              )}
+            >
+              {ranked && (
                 <td className="px-4 py-3 text-muted-foreground">
                   {asset.rank !== undefined ? formatNumber(asset.rank) : "—"}
                 </td>
@@ -132,22 +185,37 @@ export function PriceTable({
                     <span className="block font-semibold group-hover:text-teal-strong">
                       {asset.name}
                     </span>
-                    <span className="block text-xs text-muted-foreground">{asset.symbol}</span>
+                    <span className={cn("block", muted)}>{assetSubtitle(asset)}</span>
                   </span>
                 </Link>
               </td>
               <td className="px-4 py-3">
                 <PriceValue asset={asset} className="text-base" />
+                {vehicle && asset.price !== null && (
+                  <span className={cn("block", muted)}>{PRICE_KINDS[asset.priceKind].label}</span>
+                )}
               </td>
+              {vehicle && (
+                <>
+                  <td className="hidden px-4 py-3 lg:table-cell">
+                    <FactoryPrice asset={asset} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <ListingRange asset={asset} />
+                  </td>
+                </>
+              )}
               <td className="px-4 py-3">
                 <ChangeBadge value={asset.change} />
               </td>
-              <td className="px-4 py-3" dir="ltr">
-                <Sparkline
-                  values={getHistory(asset, "1w").map((p) => p.price)}
-                  className="ms-auto"
-                />
-              </td>
+              {!vehicle && (
+                <td className="hidden px-4 py-3 lg:table-cell" dir="ltr">
+                  <Sparkline
+                    values={getHistory(asset, "1w").map((p) => p.price)}
+                    className="ms-auto"
+                  />
+                </td>
+              )}
               <td className="px-4 py-3">
                 <UpdatedAt asset={asset} />
               </td>
@@ -163,31 +231,52 @@ export function PriceTable({
             <Link
               to="/asset/$assetId"
               params={{ assetId: asset.id }}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 active:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="block px-3 py-3 active:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
-              <span className="flex min-w-0 items-center gap-3">
-                <AssetIcon category={asset.category} />
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">
-                    {showRank && asset.rank !== undefined && (
-                      <span className="me-1.5 text-xs font-normal text-muted-foreground">
-                        {formatNumber(asset.rank)}
-                      </span>
-                    )}
-                    {asset.name}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {asset.symbol}
+              <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <span className="flex min-w-0 items-center gap-3">
+                  <AssetIcon category={asset.category} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">
+                      {ranked && asset.rank !== undefined && (
+                        <span className="me-1.5 text-xs font-normal text-muted-foreground">
+                          {formatNumber(asset.rank)}
+                        </span>
+                      )}
+                      {asset.name}
+                    </span>
+                    <span className={cn("block truncate", muted)}>{assetSubtitle(asset)}</span>
                   </span>
                 </span>
+                <span className="flex flex-col items-end gap-1">
+                  <PriceValue asset={asset} />
+                  {asset.status === "unavailable" ? (
+                    <StatusBadge status="unavailable" />
+                  ) : (
+                    <ChangeBadge value={asset.change} className="text-xs" />
+                  )}
+                </span>
               </span>
-              <span className="flex flex-col items-end gap-1">
-                <PriceValue asset={asset} />
-                <span className="flex items-center gap-2">
+              {vehicle && asset.price !== null && (
+                <span className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs">
+                  <span>
+                    <span className="block text-muted-foreground">قیمت کارخانه</span>
+                    <FactoryPrice asset={asset} />
+                  </span>
+                  <span>
+                    <span className="block text-muted-foreground">قیمت آگهی‌ها (درخواستی)</span>
+                    <ListingRange asset={asset} />
+                  </span>
+                </span>
+              )}
+              {asset.status !== "unavailable" && (
+                <span className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className={muted}>
+                    {vehicle ? PRICE_KINDS[asset.priceKind].label : "به‌روزرسانی"}
+                  </span>
                   <UpdatedAt asset={asset} />
-                  <ChangeBadge value={asset.change} className="text-xs" />
                 </span>
-              </span>
+              )}
             </Link>
           </li>
         ))}

@@ -7,7 +7,10 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/currencies")({
   validateSearch: parseTableSearch,
   head: () => ({
-    meta: pageMeta("قیمت ارز", "نرخ ارز در بازار آزاد ایران و نرخ‌های رسمی جهانی در بگوچند."),
+    meta: pageMeta(
+      "قیمت ارز",
+      "نرخ ارز در بازار آزاد ایران، نرخ مرجع رسمی و مرکز مبادله؛ هر کدام جدا در بگوچند.",
+    ),
   }),
   component: Page,
 });
@@ -27,6 +30,7 @@ function Page() {
           resetScroll: false,
         })
       }
+      note="بازار آزاد ایران، نرخ مرجع رسمی و مرکز مبادله سه بازار جدا هستند و نرخ‌هایشان با هم فرق دارد. هر جدول فقط یکی از آن‌ها را نشان می‌دهد؛ نرخ رسمی را با قیمت بازار آزاد یکی نگیرید."
     />
   );
 }
