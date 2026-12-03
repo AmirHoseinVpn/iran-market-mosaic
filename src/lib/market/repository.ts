@@ -54,7 +54,14 @@ export function getRelatedAssets(asset: Asset, limit = 5): Asset[] {
   const sameCategory = DEMO_ASSETS.filter(
     (a) => a.id !== asset.id && a.category === asset.category && a.group !== asset.group,
   );
-  return [...new Set([...twins, ...sameGroup, ...sameCategory])].slice(0, limit);
+  // Used cars are compared with used cars first, new with new.
+  const likeFirst = (list: Asset[]) =>
+    [...list].sort(
+      (a, b) =>
+        Number(b.vehicle?.condition === asset.vehicle?.condition) -
+        Number(a.vehicle?.condition === asset.vehicle?.condition),
+    );
+  return [...new Set([...twins, ...likeFirst([...sameGroup, ...sameCategory])])].slice(0, limit);
 }
 
 export function getUsdRate(): number {

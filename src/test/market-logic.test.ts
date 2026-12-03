@@ -14,8 +14,35 @@ describe("search", () => {
     ["بیت‌کوین", "btc"],
     ["بیت کوین", "btc"],
     ["تتر", "usdt"],
+    ["دلار", "usd"],
+    ["دلار آزاد", "usd"],
+    ["دلار رسمی", "usd-official"],
+    ["طلا", "gold-18"],
+    ["پژو ۲۰۷", "peugeot-207"],
+    ["پژو 207", "peugeot-207"],
+    ["bitcoin", "btc"],
+    ["BTC", "btc"],
+    ["قیمت سکه", "coin-emami"],
   ])("finds %s first", (query, id) => {
     expect(searchAssets(query)[0]?.id).toBe(id);
+  });
+
+  it("lists each asset once", () => {
+    const ids = searchAssets("دلار", 50).map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("returns nothing for text that matches no asset", () => {
+    expect(searchAssets("موز")).toEqual([]);
+  });
+
+  it("keeps free-market, official and exchange-centre dollars as separate price kinds", () => {
+    const kinds = Object.fromEntries(
+      getAllAssets()
+        .filter((a) => a.symbol === "USD")
+        .map((a) => [a.id, a.priceKind]),
+    );
+    expect(kinds).toEqual({ usd: "free", "usd-official": "official", "usd-exchange": "exchange" });
   });
 
   it("maps «قیمت خودرو» to the cars market", () => {
@@ -49,6 +76,20 @@ describe("calculators", () => {
   it("converts dollar-priced assets through the dollar rate", () => {
     expect(convertToToman(2, 50, "دلار", 1000)).toBe(100_000);
     expect(convertToToman(2, 50, "تومان", 1000)).toBe(100);
+  });
+});
+
+describe("vehicles", () => {
+  it("never uses an asking price as the headline price and marks used values as estimates", () => {
+    for (const a of getAllAssets().filter((x) => x.category === "car")) {
+      expect(a.vehicle).toBeDefined();
+      expect(a.priceKind).toBe(a.vehicle?.condition === "used" ? "car-used" : "car-new");
+      if (a.vehicle?.condition === "used") {
+        expect(a.vehicle.factoryPrice).toBeNull();
+        expect(a.vehicle.mileageKm).not.toBeNull();
+        expect(a.vehicle.estimateRange).not.toBeNull();
+      }
+    }
   });
 });
 

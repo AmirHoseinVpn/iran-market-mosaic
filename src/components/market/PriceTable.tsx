@@ -78,7 +78,13 @@ const muted = "text-xs text-muted-foreground";
 
 function FactoryPrice({ asset }: { asset: Asset }) {
   const price = asset.vehicle?.factoryPrice ?? null;
-  if (price === null) return <span className={muted}>اعلام نشده</span>;
+  if (price === null) {
+    return (
+      <span className={muted}>
+        {asset.vehicle?.condition === "used" ? "کاربرد ندارد" : "اعلام نشده"}
+      </span>
+    );
+  }
   return <PriceValue asset={{ price, unit: asset.unit }} className="text-sm font-medium" />;
 }
 
@@ -245,7 +251,9 @@ export function PriceTable({
                       )}
                       {asset.name}
                     </span>
-                    <span className={cn("block truncate", muted)}>{assetSubtitle(asset)}</span>
+                    <span className={cn("block", !vehicle && "truncate", muted)}>
+                      {assetSubtitle(asset)}
+                    </span>
                   </span>
                 </span>
                 <span className="flex flex-col items-end gap-1">

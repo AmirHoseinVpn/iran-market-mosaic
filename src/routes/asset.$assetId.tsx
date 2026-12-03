@@ -13,15 +13,18 @@ import {
   AssetIcon,
   ChangeBadge,
   Container,
+  assetSubtitle,
   DemoBadge,
+  KindBadge,
   PriceValue,
   Segmented,
+  StatusBadge,
   UpdatedAt,
 } from "@/components/market/bits";
 import { SeriesChart } from "@/components/market/SeriesChart";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCompact, formatDateTime, formatNumber } from "@/lib/format";
+import { formatCompact, formatDateTime, formatNumber, formatRange } from "@/lib/format";
 import {
   getAsset,
   getCategory,
@@ -31,7 +34,8 @@ import {
   seriesChange,
 } from "@/lib/market/repository";
 import { parseRange } from "@/lib/market/search-params";
-import type { Asset, RangeKey } from "@/lib/market/types";
+import { PRICE_KINDS } from "@/lib/market/types";
+import type { Asset, AssetFact, RangeKey } from "@/lib/market/types";
 import { pageMeta } from "@/lib/seo";
 
 const VIEWS = [
@@ -145,6 +149,88 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function FactList({ facts }: { facts: AssetFact[] }) {
+  return (
+    <dl className="grid gap-x-6 sm:grid-cols-2">
+      {facts.map((f) => (
+        <div
+          key={f.label}
+          className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-b-0"
+        >
+          <dt className="shrink-0 text-muted-foreground">{f.label}</dt>
+          <dd className="min-w-0 text-end font-medium">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The four vehicle prices, kept apart so an asking price is never read as a sale price. */
+function VehiclePrices({ asset }: { asset: Asset }) {
+  const v = asset.vehicle;
+  if (!v) return null;
+  const money = (n: number) => `${formatNumber(n)} ${asset.unit}`;
+  const available = asset.price !== null;
+  const rows: { label: string; value: string; hint: string; main?: boolean }[] = [
+    {
+      label: "قیمت کارخانه",
+      value: v.factoryPrice !== null ? money(v.factoryPrice) : "اعلام نشده",
+      hint:
+        v.condition === "used"
+          ? "برای خودروی کارکرده کاربرد ندارد."
+          : v.factoryPrice !== null
+            ? "قیمت اعلامی سازنده؛ با قیمت بازار فرق دارد."
+            : "برای این خودرو قیمت کارخانه‌ای اعلام نشده است.",
+    },
+    {
+      label: "قیمت بازار صفر",
+      value: v.condition === "new" && asset.price !== null ? money(asset.price) : "—",
+      hint:
+        v.condition === "new"
+          ? "قیمت خودروی صفر در بازار آزاد."
+          : "این صفحه مربوط به خودروی کارکرده است.",
+      main: v.condition === "new",
+    },
+    {
+      label: "ارزش تخمینی کارکرده",
+      value: v.condition === "used" && asset.price !== null ? money(asset.price) : "—",
+      hint:
+        v.condition === "used"
+          ? v.estimateRange && available
+            ? `برآورد است، نه قیمت معامله. بازهٔ تخمین: ${formatRange(v.estimateRange.low, v.estimateRange.high, asset.unit)}`
+            : "برآورد است، نه قیمت معامله."
+          : "این صفحه مربوط به خودروی صفر است.",
+      main: v.condition === "used",
+    },
+    {
+      label: "قیمت آگهی‌ها (درخواستی)",
+      value:
+        v.listing && available
+          ? formatRange(v.listing.range.low, v.listing.range.high, asset.unit)
+          : "—",
+      hint: v.listing
+        ? `قیمتی که فروشنده‌ها در ${formatNumber(v.listing.sampleCount)} آگهیِ ${formatNumber(v.listing.periodDays)} روز گذشته خواسته‌اند؛ قیمت معاملهٔ قطعی نیست.`
+        : "آگهی‌ای برای این خودرو جمع‌آوری نشده است.",
+    },
+  ];
+  return (
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {rows.map((r) => (
+        <div
+          key={r.label}
+          className={
+            r.main ? "rounded-lg border border-teal/40 bg-accent/60 p-3" : "rounded-lg border p-3"
+          }
+        >
+          <dt className="text-xs text-muted-foreground">{r.label}</dt>
+          <dd className="mt-1 text-base font-bold">{r.value}</dd>
+          <dd className="mt-1 text-xs leading-6 text-muted-foreground">{r.hint}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function AssetPage() {
   const { assetId } = Route.useParams();
   const search = Route.useSearch();
@@ -177,23 +263,47 @@ function AssetPage() {
   const rangeChange = seriesChange(history);
   const prices = history.map((p) => p.price);
   const rangeLabel = RANGES.find((r) => r.key === range)?.label ?? "";
-  const facts = [
-    { label: "بازار", value: category.label },
-    { label: "واحد قیمت", value: asset.unit },
-    ...(prices.length > 0
+  const kind = PRICE_KINDS[asset.priceKind];
+  const v = asset.vehicle;
+  const facts: AssetFact[] = v
+    ? [
+        { label: "سازنده", value: v.maker },
+        { label: "سال مدل", value: v.modelYear },
+        { label: "تیپ", value: v.trim },
+        { label: "وضعیت", value: v.condition === "used" ? "کارکرده" : "صفر" },
+        ...(v.condition === "used"
+          ? [
+              {
+                label: "کارکرد",
+                value: v.mileageKm !== null ? `${formatNumber(v.mileageKm)} کیلومتر` : "نامشخص",
+              },
+              { label: "وضعیت بدنه", value: v.bodyCondition ?? "نامشخص" },
+            ]
+          : []),
+        { label: "دسته", value: category.groups.find((g) => g.key === asset.group)?.label ?? "—" },
+        ...(asset.nameEn ? [{ label: "نام انگلیسی", value: asset.nameEn }] : []),
+      ]
+    : [
+        { label: "بازار", value: category.label },
+        { label: "نوع قیمت", value: kind.label },
+        { label: "واحد قیمت", value: asset.unit },
+        ...(asset.rank !== undefined
+          ? [{ label: "رتبهٔ بازار (نمایشی)", value: formatNumber(asset.rank) }]
+          : []),
+        {
+          label: asset.category === "gold" && !asset.nameEn ? "مبنا" : "نماد",
+          value: asset.symbol,
+        },
+        ...(asset.nameEn ? [{ label: "نام انگلیسی", value: asset.nameEn }] : []),
+        ...asset.facts,
+      ];
+  const stats =
+    prices.length > 0
       ? [
-          {
-            label: `بیشترین (${rangeLabel})`,
-            value: `${formatNumber(Math.max(...prices))} ${asset.unit}`,
-          },
-          {
-            label: `کمترین (${rangeLabel})`,
-            value: `${formatNumber(Math.min(...prices))} ${asset.unit}`,
-          },
+          { label: "بیشترین", value: `${formatNumber(Math.max(...prices))} ${asset.unit}` },
+          { label: "کمترین", value: `${formatNumber(Math.min(...prices))} ${asset.unit}` },
         ]
-      : []),
-    ...asset.facts,
-  ];
+      : [];
 
   return (
     <Container className="py-6">
@@ -224,8 +334,8 @@ function AssetPage() {
                 <div className="flex min-w-0 items-center gap-3">
                   <AssetIcon category={asset.category} className="size-12" />
                   <div className="min-w-0">
-                    <h1 className="truncate text-xl font-bold sm:text-2xl">{asset.name}</h1>
-                    <p className="truncate text-sm text-muted-foreground">{asset.symbol}</p>
+                    <h1 className="text-xl leading-8 font-bold sm:text-2xl">{asset.name}</h1>
+                    <p className="text-sm text-muted-foreground">{assetSubtitle(asset)}</p>
                   </div>
                 </div>
                 <DemoBadge />
@@ -240,7 +350,11 @@ function AssetPage() {
                 </div>
               ) : (
                 <>
-                  <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-2">
+                  <div className="mt-6 flex flex-wrap items-center gap-2">
+                    <KindBadge kind={asset.priceKind} />
+                    <StatusBadge status={asset.status} />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
                     <PriceValue
                       asset={asset}
                       className="text-3xl font-extrabold sm:text-4xl"
@@ -258,6 +372,7 @@ function AssetPage() {
                     <Clock className="size-3.5" aria-hidden="true" />
                     آخرین به‌روزرسانی (نمایشی): {formatDateTime(asset.updatedAt)}
                   </p>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{kind.note}</p>
                 </>
               )}
 
@@ -310,11 +425,25 @@ function AssetPage() {
                 </div>
               ) : (
                 <>
-                  <div className="mb-3 flex items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">تغییر در {rangeLabel}:</span>
-                    <ChangeBadge value={rangeChange} />
-                    <DemoBadge className="ms-auto" label="نمودار نمایشی" />
-                  </div>
+                  <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-[auto_auto_auto_1fr]">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">تغییر در {rangeLabel}</dt>
+                      <dd className="mt-0.5">
+                        <ChangeBadge value={rangeChange} />
+                      </dd>
+                    </div>
+                    {stats.map((st) => (
+                      <div key={st.label}>
+                        <dt className="text-xs text-muted-foreground">
+                          {st.label} ({rangeLabel})
+                        </dt>
+                        <dd className="mt-0.5 font-semibold">{st.value}</dd>
+                      </div>
+                    ))}
+                    <div className="flex items-start sm:justify-end">
+                      <DemoBadge label="نمودار نمایشی" />
+                    </div>
+                  </dl>
                   <SeriesChart
                     data={history.map((p) => ({ t: p.t, price: p.price }))}
                     series={[{ key: "price", label: asset.name, color: "var(--chart-1)" }]}
@@ -327,18 +456,14 @@ function AssetPage() {
               )}
             </Card>
 
-            <Card title="اطلاعات کلیدی">
-              <dl className="grid gap-x-6 sm:grid-cols-2">
-                {facts.map((f) => (
-                  <div
-                    key={f.label}
-                    className="flex items-center justify-between gap-3 border-b py-2.5 text-sm last:border-b-0"
-                  >
-                    <dt className="text-muted-foreground">{f.label}</dt>
-                    <dd className="font-medium">{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
+            {v && (
+              <Card title="قیمت‌های این خودرو" action={<DemoBadge />}>
+                <VehiclePrices asset={asset} />
+              </Card>
+            )}
+
+            <Card title={v ? "مشخصات خودرو" : "اطلاعات کلیدی"}>
+              <FactList facts={facts} />
             </Card>
           </div>
 
@@ -354,7 +479,9 @@ function AssetPage() {
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold">{r.name}</span>
-                        <UpdatedAt asset={r} />
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {assetSubtitle(r)}
+                        </span>
                       </span>
                       <span className="flex flex-col items-end">
                         <PriceValue asset={r} className="text-sm text-foreground" />
@@ -366,12 +493,37 @@ function AssetPage() {
               </ul>
             </Card>
 
-            <Card title="منبع داده">
-              <div className="flex gap-2 text-sm leading-7 text-muted-foreground">
+            <Card title="منبع و تازگی داده">
+              <dl className="-my-2 divide-y text-sm">
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="shrink-0 text-muted-foreground">منبع</dt>
+                  <dd className="text-end font-medium">{asset.source}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="shrink-0 text-muted-foreground">نوع قیمت</dt>
+                  <dd className="text-end font-medium">{kind.label}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="shrink-0 text-muted-foreground">واحد</dt>
+                  <dd className="font-medium">{asset.unit}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="shrink-0 text-muted-foreground">وضعیت داده</dt>
+                  <dd>
+                    <StatusBadge status={asset.status} />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="shrink-0 text-muted-foreground">آخرین دریافت</dt>
+                  <dd>
+                    <UpdatedAt asset={asset} />
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-4 flex gap-2 text-xs leading-6 text-muted-foreground">
                 <Info className="mt-1 size-4 shrink-0" aria-hidden="true" />
                 <p>
-                  این نسخه به منبع قیمتی وصل نیست و ارقام نمونه‌اند. در نسخهٔ بعد نام منبع، زمان
-                  دریافت و پیوند آن در همین بخش می‌آید.
+                  این نسخه به منبع قیمتی وصل نیست؛ با اتصال داده، نام واقعی منبع همین‌جا می‌آید.
                 </p>
               </div>
             </Card>

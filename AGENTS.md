@@ -39,3 +39,6 @@ use the editor.
 - Theme is the `dark` class on `<html>`, set before paint by the inline script in `__root.tsx` and toggled without React state. Why: no flash and no hydration mismatch.
 - Colours come from tokens in `src/styles.css` (brand, `positive`/`negative`, `cat-*`, `hero`, `chart-*`); no hard-coded colour utilities in components. Why: both themes stay correct.
 - Shared market UI primitives live in `src/components/market/bits.tsx`; calculator maths in `src/lib/calculators.ts` with tests in `src/test/`. Why: reuse across pages and testable rules.
+- Every asset carries a `priceKind` (`PRICE_KINDS` in `src/lib/market/types.ts`) and a `source`; tables and pages never merge different kinds into one unlabelled list. Why: official, exchange-centre and free-market rates are different markets.
+- Vehicle data lives in `asset.vehicle`; the headline price is the new-car market price or the used-car estimate, and asking prices stay in `vehicle.listing`. Why: an asking price is never shown as a confirmed sale price.
+- One-line asset descriptors come from `assetSubtitle()` and freshness from `StatusBadge` in `bits.tsx`. Why: the same labels in search, tables and detail pages.

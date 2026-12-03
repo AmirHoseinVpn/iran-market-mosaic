@@ -130,7 +130,7 @@ export function UpdatedAt({
   className?: string;
 }) {
   if (asset.status === "unavailable") {
-    return <StatusBadge status="unavailable" className={className} />;
+    return <StatusBadge status="unavailable" className={cn(className)} />;
   }
   const stale = asset.status === "stale";
   return (
