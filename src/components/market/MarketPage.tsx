@@ -12,11 +12,12 @@ import {
 } from "@/components/ui/select";
 import { formatNumber, normalizeFa } from "@/lib/format";
 import { getAssetsByCategory, getCategory } from "@/lib/market/repository";
+import { PAGE_SIZE, visibleCount } from "@/lib/market/search-params";
 import type { SortDir, SortKey, TableSearch, TableSearchPatch } from "@/lib/market/search-params";
 import { PRICE_KINDS } from "@/lib/market/types";
 import type { Asset, CategoryGroup, CategoryKey } from "@/lib/market/types";
 
-import { Container, PageHeader, Segmented } from "./bits";
+import { Container, DemoBadge, KindBadge, PageHeader, Segmented, UpdatedAt } from "./bits";
 import { PriceTable, sortAssets, type TableVariant } from "./PriceTable";
 
 const SORT_OPTIONS: { value: string; label: string; sort?: SortKey; dir?: SortDir }[] = [
@@ -34,17 +35,21 @@ const CONDITIONS = [
   { value: "used", label: "کارکرده" },
 ] as const;
 
-/** Rows shown before «نمایش همه»; keeps the 50-row crypto list quick to scan on phones. */
-const PAGE_SIZE = 25;
-
 function matches(asset: Asset, q: string): boolean {
   return [
     asset.name,
     asset.symbol,
     asset.nameEn ?? "",
+    asset.isoCode ?? "",
     PRICE_KINDS[asset.priceKind].label,
     ...asset.keywords,
   ].some((t) => normalizeFa(t).includes(q));
+}
+
+/** The most recently refreshed fresh row of a section; falls back to its first row. */
+function latest(rows: Asset[]): Asset {
+  const fresh = rows.filter((a) => a.status === "ok");
+  return (fresh.length > 0 ? fresh : rows).reduce((a, b) => (a.updatedAt >= b.updatedAt ? a : b));
 }
 
 export function MarketPage({
@@ -64,10 +69,17 @@ export function MarketPage({
   const group = info.groups.some((g) => g.key === search.g) ? (search.g ?? "all") : "all";
   const condition = category === "car" ? (search.c ?? "all") : "all";
   const variant: TableVariant =
-    category === "crypto" ? "ranked" : category === "car" ? "vehicle" : "default";
+    category === "crypto"
+      ? "ranked"
+      : category === "car"
+        ? "vehicle"
+        : category === "currency"
+          ? "currency"
+          : "default";
+  const all = getAssetsByCategory(category);
 
   const q = normalizeFa(search.q ?? "");
-  const filtered = getAssetsByCategory(category).filter((a) => {
+  const filtered = all.filter((a) => {
     if (group !== "all" && a.group !== group) return false;
     if (condition !== "all" && a.vehicle?.condition !== condition) return false;
     return !q || matches(a, q);
@@ -81,7 +93,8 @@ export function MarketPage({
         .map((g) => ({ group: g, rows: rows.filter((a) => a.group === g.key) }))
         .filter((s) => s.rows.length > 0)
     : [{ rows }];
-  const paged = !separated && search.show !== "all" && rows.length > PAGE_SIZE;
+  const shown = separated ? rows.length : visibleCount(rows.length, search.show);
+  const canPage = !separated && rows.length > PAGE_SIZE;
   const filtersOn = q !== "" || group !== "all" || condition !== "all";
 
   const updateText = (value: string) => {
@@ -108,6 +121,17 @@ export function MarketPage({
           <div className="mb-4 flex gap-2 rounded-xl border bg-card p-3 text-sm leading-7 text-muted-foreground">
             <Info className="mt-1.5 size-4 shrink-0 text-teal-strong" aria-hidden="true" />
             <p>{note}</p>
+          </div>
+        )}
+
+        {info.listSize !== undefined && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gold/50 bg-gold/10 p-3 text-sm leading-7">
+            <DemoBadge />
+            <p className="min-w-0">
+              این فهرست برای {formatNumber(info.listSize)} ارز آماده است؛ فعلاً فقط{" "}
+              {formatNumber(all.length)} ارز نمونه در آن هست. قیمت‌ها، رتبه‌ها و نمودارها واقعی
+              نیستند.
+            </p>
           </div>
         )}
 
@@ -207,19 +231,27 @@ export function MarketPage({
                 <section key={section.group?.key ?? "all"}>
                   {section.group && first && (
                     <div className="mb-3">
-                      <h2 className="text-lg font-bold">{section.group.label}</h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-bold">{section.group.label}</h2>
+                        <KindBadge kind={first.priceKind} />
+                      </div>
                       {section.group.description && (
                         <p className="mt-1 text-sm leading-7 text-muted-foreground">
                           {section.group.description}
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        واحد: {first.unit} · منبع: {first.source}
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                        <span>واحد: {first.unit}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>منبع: {first.source}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>آخرین به‌روزرسانی:</span>
+                        <UpdatedAt asset={latest(section.rows)} />
                       </p>
                     </div>
                   )}
                   <PriceTable
-                    assets={paged ? section.rows.slice(0, PAGE_SIZE) : section.rows}
+                    assets={section.rows.slice(0, shown)}
                     sort={search.sort}
                     dir={dir}
                     onSort={onSort}
@@ -232,18 +264,27 @@ export function MarketPage({
           </div>
         )}
 
-        {paged && (
-          <div className="mt-4 text-center">
-            <Button variant="outline" onClick={() => onSearchChange({ show: "all" })}>
-              نمایش همهٔ {formatNumber(rows.length)} مورد
-            </Button>
+        {canPage && (
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <p className="text-xs text-muted-foreground">
+              {formatNumber(shown)} مورد از {formatNumber(rows.length)} مورد
+            </p>
+            {shown < rows.length ? (
+              <Button variant="outline" onClick={() => onSearchChange({ show: "all" })}>
+                نمایش {formatNumber(rows.length - shown)} مورد دیگر
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => onSearchChange({ show: undefined })}>
+                نمایش کمتر
+              </Button>
+            )}
           </div>
         )}
 
         <p className="mt-3 text-xs leading-6 text-muted-foreground">
-          {formatNumber(rows.length)} مورد · همهٔ ارقام این صفحه نمونه‌اند و قیمت واقعی بازار
-          نیستند. برچسب «قدیمی» یعنی مدتی است قیمت تازه‌ای نرسیده و «ناموجود» یعنی قیمتی برای نمایش
-          نیست.
+          {formatNumber(rows.length)} مورد · همهٔ قیمت‌ها، زمان‌ها و نمودارهای این صفحه نمونه‌اند و
+          اطلاعات واقعی بازار نیستند. برچسب «قدیمی» یعنی مدتی است قیمت تازه‌ای نرسیده و «ناموجود»
+          یعنی قیمتی برای نمایش نیست.
         </p>
       </Container>
     </>

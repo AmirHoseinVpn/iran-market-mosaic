@@ -22,10 +22,32 @@ export function getAllAssets(): Asset[] {
   return DEMO_ASSETS;
 }
 
+/**
+ * Orders a ranked market. When market capitalisation is supplied the rank is recomputed
+ * from it on every read; otherwise the rank that came with the data is used.
+ */
+export function rankAssets(list: Asset[]): Asset[] {
+  if (list.some((a) => a.marketCap !== undefined)) {
+    return [...list]
+      .sort((a, b) => (b.marketCap ?? -1) - (a.marketCap ?? -1))
+      .map((a, i) => ({ ...a, rank: i + 1 }));
+  }
+  return [...list].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+}
+
 export function getAssetsByCategory(category: CategoryKey): Asset[] {
-  // Ranked markets (crypto) are ordered by their current rank, whatever order the data arrives in.
-  return DEMO_ASSETS.filter((a) => a.category === category).sort(
-    (a, b) => (a.rank ?? 0) - (b.rank ?? 0),
+  const list = DEMO_ASSETS.filter((a) => a.category === category);
+  return CATEGORIES[category].listSize !== undefined ? rankAssets(list) : list;
+}
+
+/** Every trim and model year of the same vehicle model, the given one included: new first, then newest year. */
+export function getVehicleVariants(asset: Asset): Asset[] {
+  const model = asset.vehicle?.model;
+  if (!model) return [];
+  return DEMO_ASSETS.filter((a) => a.vehicle?.model === model).sort(
+    (a, b) =>
+      Number(b.vehicle?.condition === "new") - Number(a.vehicle?.condition === "new") ||
+      (b.vehicle?.modelYear ?? "").localeCompare(a.vehicle?.modelYear ?? "", "fa"),
   );
 }
 

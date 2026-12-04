@@ -4,6 +4,8 @@ import type {
   AssetStatus,
   CategoryInfo,
   CategoryKey,
+  FuelType,
+  Gearbox,
   PriceKind,
   Unit,
   VehicleInfo,
@@ -21,13 +23,14 @@ export const CATEGORIES: Record<CategoryKey, CategoryInfo> = {
     label: "ارز دیجیتال",
     description: "۵۰ ارز دیجیتال برتر بر اساس رتبهٔ بازار",
     to: "/crypto",
+    listSize: 50,
     groups: [],
     keywords: ["رمزارز", "کریپتو", "crypto"],
   },
   currency: {
     key: "currency",
     label: "ارز",
-    description: "بازار آزاد ایران، نرخ مرجع رسمی و مرکز مبادله؛ هر کدام جدا",
+    description: "نرخ بازار آزاد ایران و نرخ مرجع رسمی؛ هر کدام جدا",
     to: "/currencies",
     groups: [
       {
@@ -40,11 +43,6 @@ export const CATEGORIES: Record<CategoryKey, CategoryInfo> = {
         label: "نرخ مرجع رسمی",
         description:
           "نرخ اعلامی مرجع رسمی. این نرخ با قیمت بازار آزاد یکی نیست و در بازار آزاد با آن معامله نمی‌شود.",
-      },
-      {
-        key: "exchange",
-        label: "مرکز مبادله",
-        description: "نرخ مرکز مبادلهٔ ارز و طلای ایران؛ از بازار آزاد و نرخ مرجع رسمی جداست.",
       },
     ],
     keywords: ["صرافی", "نرخ ارز"],
@@ -99,6 +97,7 @@ interface Extra {
   flat?: boolean;
   en?: string;
   kind?: PriceKind;
+  iso?: string;
   vehicle?: VehicleInfo;
 }
 
@@ -111,8 +110,7 @@ const VOLATILITY: Record<CategoryKey, number> = {
 
 function defaultKind(category: CategoryKey, group: string): PriceKind {
   if (category === "crypto") return "global";
-  if (category === "currency")
-    return group === "official" ? "official" : group === "exchange" ? "exchange" : "free";
+  if (category === "currency") return group === "official" ? "official" : "free";
   if (category === "gold") return group === "metal" ? "global" : "market";
   return "car-new";
 }
@@ -151,6 +149,7 @@ function asset(
   };
   if (extra.rank !== undefined) base.rank = extra.rank;
   if (extra.en !== undefined) base.nameEn = extra.en;
+  if (extra.iso !== undefined) base.isoCode = extra.iso;
   if (extra.vehicle !== undefined) base.vehicle = extra.vehicle;
   return base;
 }
@@ -171,10 +170,10 @@ const cur = (
   name: string,
   symbol: string,
   en: string,
-  group: "free" | "official" | "exchange",
+  group: "free" | "official",
   price: number,
   extra: Extra = {},
-) => asset(id, name, symbol, "currency", group, "تومان", price, { en, ...extra });
+) => asset(id, name, symbol, "currency", group, "تومان", price, { en, iso: symbol, ...extra });
 
 const round = (n: number, step: number) => Math.round(n / step) * step;
 
@@ -184,7 +183,11 @@ interface CarInput {
   en: string;
   group: "domestic" | "assembled" | "imported";
   maker: string;
+  /** Model family shared by every trim and year. */
+  model: string;
   trim: string;
+  gearbox: Gearbox;
+  fuel: FuelType;
   year: string;
   price: number;
   /** Set for used cars. */
@@ -198,11 +201,14 @@ function car(c: CarInput): Asset {
   const step = 10_000_000;
   const vehicle: VehicleInfo = {
     maker: c.maker,
+    model: c.model,
     condition: isUsed ? "used" : "new",
     modelYear: c.year,
     trim: c.trim,
     mileageKm: c.used?.mileageKm ?? null,
     bodyCondition: c.used?.body ?? null,
+    gearbox: c.gearbox,
+    fuel: c.fuel,
     factoryPrice:
       isUsed || c.group === "imported"
         ? null
@@ -228,7 +234,7 @@ function car(c: CarInput): Asset {
       en: c.en,
       kind: isUsed ? "car-used" : "car-new",
       vehicle,
-      keywords: [c.maker, isUsed ? "کارکرده" : "صفر", ...(c.keywords ?? [])],
+      keywords: [c.maker, c.model, isUsed ? "کارکرده" : "صفر", ...(c.keywords ?? [])],
     },
   );
 }
@@ -285,16 +291,6 @@ export const DEMO_ASSETS: Asset[] = [
   cur("inr-official", "روپیهٔ هند (رسمی)", "INR", "Indian Rupee", "official", 700, {
     keywords: ["روپیه"],
   }),
-  // ارز — مرکز مبادله
-  cur("usd-exchange", "دلار آمریکا (مرکز مبادله)", "USD", "US Dollar", "exchange", 75_000, {
-    keywords: ["دلار مبادله‌ای", "دلار نیما", "دلار حواله"],
-  }),
-  cur("eur-exchange", "یورو (مرکز مبادله)", "EUR", "Euro", "exchange", 82_000, {
-    keywords: ["یورو مبادله‌ای"],
-  }),
-  cur("aed-exchange", "درهم امارات (مرکز مبادله)", "AED", "UAE Dirham", "exchange", 20_500, {
-    status: "unavailable",
-  }),
 
   // طلا و سکه
   asset("gold-18", "طلای ۱۸ عیار", "هر گرم", "gold", "gold", "تومان", 10_000_000, {
@@ -343,9 +339,26 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Peugeot 207",
     group: "domestic",
     maker: "ایران‌خودرو",
+    model: "پژو ۲۰۷",
     trim: "دستی",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 1_000_000_000,
+    keywords: ["۲۰۷", "پژو"],
+  }),
+  car({
+    id: "peugeot-207-auto",
+    name: "پژو ۲۰۷ اتوماتیک",
+    en: "Peugeot 207",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    model: "پژو ۲۰۷",
+    trim: "اتوماتیک",
+    gearbox: "automatic",
+    fuel: "petrol",
+    year: "۱۴۰۵",
+    price: 1_250_000_000,
     keywords: ["۲۰۷", "پژو"],
   }),
   car({
@@ -354,7 +367,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Samand Soren Plus",
     group: "domestic",
     maker: "ایران‌خودرو",
+    model: "سمند سورن",
     trim: "پلاس",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 800_000_000,
     keywords: ["سورن", "سمند"],
@@ -365,7 +381,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Tara",
     group: "domestic",
     maker: "ایران‌خودرو",
+    model: "تارا",
     trim: "دستی",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 1_100_000_000,
   }),
@@ -375,7 +394,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Dena Plus Turbo",
     group: "domestic",
     maker: "ایران‌خودرو",
+    model: "دنا پلاس",
     trim: "توربو دستی",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 1_300_000_000,
     keywords: ["دنا"],
@@ -386,7 +408,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Quick GXR",
     group: "domestic",
     maker: "سایپا",
+    model: "کوییک",
     trim: "GXR",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 600_000_000,
     keywords: ["کوئیک"],
@@ -397,7 +422,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Shahin G",
     group: "domestic",
     maker: "سایپا",
+    model: "شاهین",
     trim: "G دستی",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 900_000_000,
   }),
@@ -407,7 +435,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "JAC S5",
     group: "assembled",
     maker: "کرمان‌موتور",
+    model: "جک S5",
     trim: "اتوماتیک",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 2_000_000_000,
   }),
@@ -417,7 +448,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "MVM X22 Pro",
     group: "assembled",
     maker: "مدیران‌خودرو",
+    model: "ام‌وی‌ام X22",
     trim: "پرو اتوماتیک",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 1_400_000_000,
   }),
@@ -427,7 +461,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Chery Tiggo 7 Pro",
     group: "assembled",
     maker: "مدیران‌خودرو",
+    model: "چری تیگو ۷",
     trim: "پرو",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 2_500_000_000,
     keywords: ["تیگو"],
@@ -438,7 +475,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Fidelity Prime",
     group: "assembled",
     maker: "بهمن‌موتور",
+    model: "فیدلیتی",
     trim: "۷ نفره",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۱۴۰۵",
     price: 3_000_000_000,
   }),
@@ -448,7 +488,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Toyota Corolla",
     group: "imported",
     maker: "تویوتا",
+    model: "تویوتا کرولا",
     trim: "هیبرید",
+    gearbox: "automatic",
+    fuel: "hybrid",
     year: "۲۰۲۶",
     price: 4_000_000_000,
     keywords: ["کرولا"],
@@ -459,22 +502,73 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Hyundai Elantra",
     group: "imported",
     maker: "هیوندای",
+    model: "هیوندای النترا",
     trim: "فول",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۲۰۲۶",
     price: 3_500_000_000,
     keywords: ["النترا"],
   }),
   // خودرو — کارکرده
   car({
+    id: "peugeot-207-used",
+    name: "پژو ۲۰۷ دستی",
+    en: "Peugeot 207",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    model: "پژو ۲۰۷",
+    trim: "دستی",
+    gearbox: "manual",
+    fuel: "petrol",
+    year: "۱۴۰۲",
+    price: 850_000_000,
+    used: { mileageKm: 60_000, body: "بدون رنگ" },
+    keywords: ["۲۰۷", "پژو"],
+  }),
+  car({
     id: "peugeot-206-used",
     name: "پژو ۲۰۶ تیپ ۲",
     en: "Peugeot 206",
     group: "domestic",
     maker: "ایران‌خودرو",
+    model: "پژو ۲۰۶",
     trim: "تیپ ۲",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۴۰۰",
     price: 650_000_000,
     used: { mileageKm: 80_000, body: "بدون رنگ" },
+    keywords: ["۲۰۶", "پژو"],
+  }),
+  car({
+    id: "peugeot-206-1397-used",
+    name: "پژو ۲۰۶ تیپ ۲",
+    en: "Peugeot 206",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    model: "پژو ۲۰۶",
+    trim: "تیپ ۲",
+    gearbox: "manual",
+    fuel: "petrol",
+    year: "۱۳۹۷",
+    price: 520_000_000,
+    used: { mileageKm: 150_000, body: "یک لکه رنگ" },
+    keywords: ["۲۰۶", "پژو"],
+  }),
+  car({
+    id: "peugeot-206-t5-used",
+    name: "پژو ۲۰۶ تیپ ۵",
+    en: "Peugeot 206",
+    group: "domestic",
+    maker: "ایران‌خودرو",
+    model: "پژو ۲۰۶",
+    trim: "تیپ ۵",
+    gearbox: "manual",
+    fuel: "petrol",
+    year: "۱۴۰۰",
+    price: 760_000_000,
+    used: { mileageKm: 75_000, body: "بدون رنگ" },
     keywords: ["۲۰۶", "پژو"],
   }),
   car({
@@ -483,7 +577,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Pride 131",
     group: "domestic",
     maker: "سایپا",
+    model: "پراید ۱۳۱",
     trim: "SE",
+    gearbox: "manual",
+    fuel: "petrol",
     year: "۱۳۹۸",
     price: 350_000_000,
     used: { mileageKm: 140_000, body: "یک لکه رنگ" },
@@ -495,7 +592,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Haima S7",
     group: "assembled",
     maker: "ایران‌خودرو",
+    model: "هایما S7",
     trim: "توربو",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۱۴۰۱",
     price: 1_700_000_000,
     used: { mileageKm: 60_000, body: "بدون رنگ" },
@@ -506,7 +606,10 @@ export const DEMO_ASSETS: Asset[] = [
     en: "Kia Sportage",
     group: "imported",
     maker: "کیا",
+    model: "کیا اسپورتیج",
     trim: "فول",
+    gearbox: "automatic",
+    fuel: "petrol",
     year: "۲۰۱۷",
     price: 5_000_000_000,
     used: { mileageKm: 110_000, body: "دو لکه رنگ" },

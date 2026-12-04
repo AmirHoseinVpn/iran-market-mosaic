@@ -30,11 +30,12 @@ import {
   getCategory,
   getHistory,
   getRelatedAssets,
+  getVehicleVariants,
   RANGES,
   seriesChange,
 } from "@/lib/market/repository";
 import { parseRange } from "@/lib/market/search-params";
-import { PRICE_KINDS } from "@/lib/market/types";
+import { FUEL_LABEL, GEARBOX_LABEL, PRICE_KINDS } from "@/lib/market/types";
 import type { Asset, AssetFact, RangeKey } from "@/lib/market/types";
 import { pageMeta } from "@/lib/seo";
 
@@ -231,6 +232,75 @@ function VehiclePrices({ asset }: { asset: Asset }) {
   );
 }
 
+/** Other trims and model years of the same model, side by side with the one on screen. */
+function VehicleVariants({ asset }: { asset: Asset }) {
+  const variants = getVehicleVariants(asset);
+  if (variants.length < 2) {
+    return (
+      <p className="text-sm leading-7 text-muted-foreground">
+        برای این مدل فعلاً تیپ یا سال مدل دیگری در داده‌های نمایشی نیست.
+      </p>
+    );
+  }
+  return (
+    <ul className="-my-2 divide-y">
+      {variants.map((r) => {
+        const rv = r.vehicle;
+        const current = r.id === asset.id;
+        return (
+          <li
+            key={r.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
+          >
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                {current ? (
+                  <span>
+                    {rv?.trim} · مدل {rv?.modelYear}
+                  </span>
+                ) : (
+                  <Link
+                    to="/asset/$assetId"
+                    params={{ assetId: r.id }}
+                    className="rounded-sm hover:text-teal-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {rv?.trim} · مدل {rv?.modelYear}
+                  </Link>
+                )}
+                {current && (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    همین صفحه
+                  </span>
+                )}
+              </span>
+              <span className="block text-xs leading-6 text-muted-foreground">
+                {rv?.condition === "used"
+                  ? `کارکرده · ${rv.mileageKm !== null ? `${formatNumber(rv.mileageKm)} کیلومتر` : "کارکرد نامشخص"}${rv.bodyCondition ? ` · ${rv.bodyCondition}` : ""}`
+                  : "صفر"}
+              </span>
+            </span>
+            <span className="flex flex-col items-end">
+              <PriceValue asset={r} className="text-sm" approx={r.priceKind === "car-used"} />
+              <span className="text-xs text-muted-foreground">
+                {PRICE_KINDS[r.priceKind].label}
+              </span>
+              {!current && (
+                <Link
+                  to="/compare"
+                  search={{ a: asset.id, b: r.id }}
+                  className="mt-1 text-xs font-medium text-teal-strong hover:underline"
+                >
+                  مقایسه با این صفحه
+                </Link>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function AssetPage() {
   const { assetId } = Route.useParams();
   const search = Route.useSearch();
@@ -268,8 +338,11 @@ function AssetPage() {
   const facts: AssetFact[] = v
     ? [
         { label: "سازنده", value: v.maker },
-        { label: "سال مدل", value: v.modelYear },
+        { label: "مدل", value: v.model },
         { label: "تیپ", value: v.trim },
+        { label: "سال مدل", value: v.modelYear },
+        { label: "گیربکس", value: v.gearbox ? GEARBOX_LABEL[v.gearbox] : "نامشخص" },
+        { label: "نوع سوخت", value: v.fuel ? FUEL_LABEL[v.fuel] : "نامشخص" },
         { label: "وضعیت", value: v.condition === "used" ? "کارکرده" : "صفر" },
         ...(v.condition === "used"
           ? [
@@ -291,8 +364,12 @@ function AssetPage() {
           ? [{ label: "رتبهٔ بازار (نمایشی)", value: formatNumber(asset.rank) }]
           : []),
         {
-          label: asset.category === "gold" && !asset.nameEn ? "مبنا" : "نماد",
-          value: asset.symbol,
+          label: asset.isoCode
+            ? "کد ارز (ISO)"
+            : asset.category === "gold" && !asset.nameEn
+              ? "مبنا"
+              : "نماد",
+          value: asset.isoCode ?? asset.symbol,
         },
         ...(asset.nameEn ? [{ label: "نام انگلیسی", value: asset.nameEn }] : []),
         ...asset.facts,
@@ -359,6 +436,7 @@ function AssetPage() {
                       asset={asset}
                       className="text-3xl font-extrabold sm:text-4xl"
                       unitClassName="text-base"
+                      approx={asset.priceKind === "car-used"}
                     />
                     <span className="flex items-center gap-2 pb-1">
                       <ChangeBadge value={asset.change} pill />
@@ -372,6 +450,12 @@ function AssetPage() {
                     <Clock className="size-3.5" aria-hidden="true" />
                     آخرین به‌روزرسانی (نمایشی): {formatDateTime(asset.updatedAt)}
                   </p>
+                  {v?.estimateRange && (
+                    <p className="mt-3 text-sm font-medium">
+                      بازهٔ ارزش تخمینی:{" "}
+                      {formatRange(v.estimateRange.low, v.estimateRange.high, asset.unit)}
+                    </p>
+                  )}
                   <p className="mt-2 text-sm leading-7 text-muted-foreground">{kind.note}</p>
                 </>
               )}
@@ -459,6 +543,12 @@ function AssetPage() {
             {v && (
               <Card title="قیمت‌های این خودرو" action={<DemoBadge />}>
                 <VehiclePrices asset={asset} />
+              </Card>
+            )}
+
+            {v && (
+              <Card title={`تیپ‌ها و سال‌های ${v.model}`} action={<DemoBadge />}>
+                <VehicleVariants asset={asset} />
               </Card>
             )}
 

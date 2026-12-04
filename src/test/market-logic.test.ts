@@ -3,7 +3,17 @@ import { describe, expect, it } from "vitest";
 import { sortAssets } from "@/components/market/PriceTable";
 import { calcGoldPrice, calcProfitLoss, convertToToman } from "@/lib/calculators";
 import { parseLocalizedNumber } from "@/lib/format";
-import { getAllAssets, getHistory, searchAssets, searchCategories } from "@/lib/market/repository";
+import {
+  getAllAssets,
+  getAsset,
+  getAssetsByCategory,
+  getHistory,
+  getVehicleVariants,
+  rankAssets,
+  searchAssets,
+  searchCategories,
+} from "@/lib/market/repository";
+import { visibleCount } from "@/lib/market/search-params";
 
 describe("search", () => {
   it.each([
@@ -36,13 +46,19 @@ describe("search", () => {
     expect(searchAssets("موز")).toEqual([]);
   });
 
-  it("keeps free-market, official and exchange-centre dollars as separate price kinds", () => {
+  it("keeps free-market and official dollars as separate price kinds", () => {
     const kinds = Object.fromEntries(
       getAllAssets()
         .filter((a) => a.symbol === "USD")
         .map((a) => [a.id, a.priceKind]),
     );
-    expect(kinds).toEqual({ usd: "free", "usd-official": "official", "usd-exchange": "exchange" });
+    expect(kinds).toEqual({ usd: "free", "usd-official": "official" });
+  });
+
+  it("offers only free-market and official currency rates, each with an ISO code", () => {
+    const currencies = getAssetsByCategory("currency");
+    expect(new Set(currencies.map((a) => a.priceKind))).toEqual(new Set(["free", "official"]));
+    for (const a of currencies) expect(a.isoCode).toMatch(/^[A-Z]{3}$/);
   });
 
   it("maps «قیمت خودرو» to the cars market", () => {
@@ -90,6 +106,40 @@ describe("vehicles", () => {
         expect(a.vehicle.estimateRange).not.toBeNull();
       }
     }
+  });
+});
+
+describe("vehicle variants", () => {
+  it("lists every trim and model year of the same model, new cars first", () => {
+    const base = getAsset("peugeot-207");
+    expect(base).toBeDefined();
+    expect(getVehicleVariants(base!).map((a) => a.id)).toEqual([
+      "peugeot-207",
+      "peugeot-207-auto",
+      "peugeot-207-used",
+    ]);
+  });
+});
+
+describe("crypto ranking", () => {
+  it("re-ranks by market capitalisation when it is supplied", () => {
+    const [a, b, c] = getAssetsByCategory("crypto");
+    const ranked = rankAssets([
+      { ...a!, rank: 1, marketCap: 10 },
+      { ...b!, rank: 2, marketCap: 30 },
+      { ...c!, rank: 3, marketCap: 20 },
+    ]);
+    expect(ranked.map((x) => [x.id, x.rank])).toEqual([
+      [b!.id, 1],
+      [c!.id, 2],
+      [a!.id, 3],
+    ]);
+  });
+
+  it("shows 25 of a 50-row list first and all 50 once expanded", () => {
+    expect(visibleCount(50, undefined)).toBe(25);
+    expect(visibleCount(50, "all")).toBe(50);
+    expect(visibleCount(16, undefined)).toBe(16);
   });
 });
 

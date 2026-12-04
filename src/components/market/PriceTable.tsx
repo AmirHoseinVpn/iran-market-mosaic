@@ -18,7 +18,7 @@ import {
   UpdatedAt,
 } from "./bits";
 
-export type TableVariant = "default" | "ranked" | "vehicle";
+export type TableVariant = "default" | "ranked" | "currency" | "vehicle";
 
 export function sortAssets(list: Asset[], sort: SortKey | undefined, dir: SortDir): Asset[] {
   if (!sort) return list;
@@ -96,8 +96,26 @@ function ListingRange({ asset }: { asset: Asset }) {
       <span className="block text-sm">
         {formatRange(listing.range.low, listing.range.high, asset.unit)}
       </span>
-      <span className={cn("block", muted)}>{formatNumber(listing.sampleCount)} آگهی</span>
+      <span className={cn("block", muted)}>
+        {formatNumber(listing.sampleCount)} آگهی در {formatNumber(listing.periodDays)} روز
+      </span>
     </span>
+  );
+}
+
+/** The band around a used-car estimate; a single figure alone would read as a sale price. */
+function EstimateRange({ asset }: { asset: Asset }) {
+  const range = asset.vehicle?.estimateRange;
+  if (!range || asset.price === null) return <span className={muted}>—</span>;
+  return <span className="text-sm">{formatRange(range.low, range.high, asset.unit)}</span>;
+}
+
+function Trend({ asset, className }: { asset: Asset; className?: string }) {
+  return (
+    <Sparkline
+      values={getHistory(asset, "1w").map((p) => p.price)}
+      {...(className ? { className } : {})}
+    />
   );
 }
 
@@ -118,6 +136,7 @@ export function PriceTable({
 }) {
   const ranked = variant === "ranked";
   const vehicle = variant === "vehicle";
+  const currency = variant === "currency";
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
@@ -132,6 +151,11 @@ export function PriceTable({
               </th>
             )}
             <SortHeader label="نام" sortKey="name" sort={sort} dir={dir} onSort={onSort} />
+            {currency && (
+              <th scope="col" className={th}>
+                کد ارز
+              </th>
+            )}
             <SortHeader
               label={vehicle ? "قیمت بازار / ارزش تخمینی" : "قیمت"}
               sortKey="price"
@@ -158,7 +182,7 @@ export function PriceTable({
             />
             {!vehicle && (
               <th scope="col" className={cn(th, "hidden lg:table-cell")}>
-                روند هفتگی
+                روند ۷ روز
               </th>
             )}
             <th scope="col" className={th}>
@@ -191,14 +215,37 @@ export function PriceTable({
                     <span className="block font-semibold group-hover:text-teal-strong">
                       {asset.name}
                     </span>
-                    <span className={cn("block", muted)}>{assetSubtitle(asset)}</span>
+                    <span className={cn("block", muted)}>
+                      {currency ? PRICE_KINDS[asset.priceKind].label : assetSubtitle(asset)}
+                    </span>
                   </span>
                 </Link>
               </td>
+              {currency && (
+                <td className="px-4 py-3 font-mono text-xs text-muted-foreground" dir="ltr">
+                  {asset.isoCode ?? "—"}
+                </td>
+              )}
               <td className="px-4 py-3">
-                <PriceValue asset={asset} className="text-base" />
+                <PriceValue
+                  asset={asset}
+                  className="text-base"
+                  approx={asset.priceKind === "car-used"}
+                />
                 {vehicle && asset.price !== null && (
-                  <span className={cn("block", muted)}>{PRICE_KINDS[asset.priceKind].label}</span>
+                  <span className={cn("block", muted)}>
+                    {PRICE_KINDS[asset.priceKind].label}
+                    {asset.vehicle?.estimateRange && (
+                      <>
+                        {" · "}
+                        {formatRange(
+                          asset.vehicle.estimateRange.low,
+                          asset.vehicle.estimateRange.high,
+                          asset.unit,
+                        )}
+                      </>
+                    )}
+                  </span>
                 )}
               </td>
               {vehicle && (
@@ -216,10 +263,7 @@ export function PriceTable({
               </td>
               {!vehicle && (
                 <td className="hidden px-4 py-3 lg:table-cell" dir="ltr">
-                  <Sparkline
-                    values={getHistory(asset, "1w").map((p) => p.price)}
-                    className="ms-auto"
-                  />
+                  <Trend asset={asset} className="ms-auto" />
                 </td>
               )}
               <td className="px-4 py-3">
@@ -257,7 +301,7 @@ export function PriceTable({
                   </span>
                 </span>
                 <span className="flex flex-col items-end gap-1">
-                  <PriceValue asset={asset} />
+                  <PriceValue asset={asset} approx={asset.priceKind === "car-used"} />
                   {asset.status === "unavailable" ? (
                     <StatusBadge status="unavailable" />
                   ) : (
@@ -267,10 +311,17 @@ export function PriceTable({
               </span>
               {vehicle && asset.price !== null && (
                 <span className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs">
-                  <span>
-                    <span className="block text-muted-foreground">قیمت کارخانه</span>
-                    <FactoryPrice asset={asset} />
-                  </span>
+                  {asset.vehicle?.condition === "used" ? (
+                    <span>
+                      <span className="block text-muted-foreground">بازهٔ ارزش تخمینی</span>
+                      <EstimateRange asset={asset} />
+                    </span>
+                  ) : (
+                    <span>
+                      <span className="block text-muted-foreground">قیمت کارخانه</span>
+                      <FactoryPrice asset={asset} />
+                    </span>
+                  )}
                   <span>
                     <span className="block text-muted-foreground">قیمت آگهی‌ها (درخواستی)</span>
                     <ListingRange asset={asset} />
@@ -279,9 +330,16 @@ export function PriceTable({
               )}
               {asset.status !== "unavailable" && (
                 <span className="mt-1.5 flex items-center justify-between gap-2">
-                  <span className={muted}>
-                    {vehicle ? PRICE_KINDS[asset.priceKind].label : "به‌روزرسانی"}
-                  </span>
+                  {vehicle ? (
+                    <span className={muted}>{PRICE_KINDS[asset.priceKind].label}</span>
+                  ) : (
+                    <span className="flex items-center gap-2" dir="ltr">
+                      <Trend asset={asset} className="h-6 w-16" />
+                      <span className={muted} dir="rtl">
+                        ۷ روز
+                      </span>
+                    </span>
+                  )}
                   <UpdatedAt asset={asset} />
                 </span>
               )}

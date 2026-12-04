@@ -10,6 +10,8 @@ import {
 import { getAllAssets, getCategories } from "@/lib/market/repository";
 import type { Asset } from "@/lib/market/types";
 
+import { assetSubtitle } from "./bits";
+
 export function AssetSelect({
   value,
   onChange,
@@ -37,7 +39,9 @@ export function AssetSelect({
               {items.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   {a.name}
-                  {a.category === "car" ? ` (${a.symbol})` : ""}
+                  {a.category === "car" || a.category === "currency"
+                    ? ` (${assetSubtitle(a)})`
+                    : ""}
                 </SelectItem>
               ))}
             </SelectGroup>

@@ -99,10 +99,13 @@ export function PriceValue({
   asset,
   className,
   unitClassName,
+  approx = false,
 }: {
   asset: Pick<Asset, "price" | "unit">;
   className?: string;
   unitClassName?: string;
+  /** Estimates are prefixed with «حدود» so they are never read as an exact price. */
+  approx?: boolean;
 }) {
   if (asset.price === null) {
     return <span className={cn("text-sm text-muted-foreground", className)}>ناموجود</span>;
@@ -114,6 +117,9 @@ export function PriceValue({
         className,
       )}
     >
+      {approx && (
+        <span className={cn("text-xs font-normal text-muted-foreground", unitClassName)}>حدود</span>
+      )}
       {formatNumber(asset.price)}
       <span className={cn("text-xs font-normal text-muted-foreground", unitClassName)}>
         {asset.unit}
@@ -138,8 +144,7 @@ export function UpdatedAt({
       className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}
       suppressHydrationWarning
     >
-      {stale ? `${formatDate(asset.updatedAt)}، ` : ""}
-      {formatTime(asset.updatedAt)}
+      {formatDate(asset.updatedAt)}، {formatTime(asset.updatedAt)}
       {stale && (
         <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning">
           قدیمی
@@ -181,7 +186,7 @@ export function KindBadge({ kind, className }: { kind: PriceKind; className?: st
     <span
       className={cn(
         "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
-        kind === "official" || kind === "exchange" || kind === "car-used"
+        kind === "official" || kind === "car-used"
           ? "border-gold/50 bg-gold/10 text-gold-strong"
           : "border-teal/40 bg-accent text-teal-strong",
         className,
@@ -212,7 +217,9 @@ export function assetSubtitle(asset: Asset): string {
 }
 
 export function Sparkline({ values, className }: { values: number[]; className?: string }) {
-  if (values.length < 2) return <span className={cn("inline-block h-7 w-20", className)} />;
+  if (values.length < 2) {
+    return <span className={cn("text-xs text-muted-foreground", className)}>—</span>;
+  }
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;

@@ -15,6 +15,14 @@ export interface TableSearch {
   show?: "all";
 }
 
+/** Rows shown before «نمایش بیشتر»; keeps a 50-row ranked list quick to scan on phones. */
+export const PAGE_SIZE = 25;
+
+/** How many of `total` rows are on screen: the first page, or everything once expanded. */
+export function visibleCount(total: number, show: TableSearch["show"]): number {
+  return show === "all" ? total : Math.min(total, PAGE_SIZE);
+}
+
 export type TableSearchPatch = { [K in keyof TableSearch]?: TableSearch[K] | undefined };
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v !== "" ? v : undefined);

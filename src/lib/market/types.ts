@@ -8,8 +8,7 @@ export type AssetStatus = "ok" | "stale" | "unavailable";
  * an official reference rate is not a free-market price, and a used-car estimate
  * is not a confirmed sale price.
  */
-export type PriceKind =
-  "global" | "free" | "official" | "exchange" | "market" | "car-new" | "car-used";
+export type PriceKind = "global" | "free" | "official" | "market" | "car-new" | "car-used";
 
 export const PRICE_KINDS: Record<PriceKind, { label: string; note: string }> = {
   global: { label: "بازار جهانی", note: "قیمت در بازارهای جهانی است و به دلار اعلام می‌شود." },
@@ -20,10 +19,6 @@ export const PRICE_KINDS: Record<PriceKind, { label: string; note: string }> = {
   official: {
     label: "نرخ مرجع رسمی",
     note: "نرخ اعلامی مرجع رسمی است؛ با قیمت بازار آزاد یکی نیست و در بازار آزاد با این نرخ معامله نمی‌شود.",
-  },
-  exchange: {
-    label: "مرکز مبادله",
-    note: "نرخ مرکز مبادلهٔ ارز و طلای ایران است؛ از بازار آزاد و نرخ مرجع رسمی جداست.",
   },
   market: { label: "بازار ایران", note: "قیمت در بازار طلا و سکهٔ ایران است." },
   "car-new": {
@@ -46,9 +41,23 @@ export interface PriceRange {
   high: number;
 }
 
+export type Gearbox = "manual" | "automatic";
+export type FuelType = "petrol" | "dual" | "hybrid" | "diesel" | "electric";
+
+export const GEARBOX_LABEL: Record<Gearbox, string> = { manual: "دستی", automatic: "اتوماتیک" };
+export const FUEL_LABEL: Record<FuelType, string> = {
+  petrol: "بنزینی",
+  dual: "دوگانه‌سوز",
+  hybrid: "هیبرید",
+  diesel: "دیزلی",
+  electric: "برقی",
+};
+
 /** Vehicle-specific fields. Asking prices live in `listing`, never in the headline price. */
 export interface VehicleInfo {
   maker: string;
+  /** Model family shared by every trim and model year, e.g. «پژو ۲۰۷». */
+  model: string;
   condition: "new" | "used";
   modelYear: string;
   trim: string;
@@ -56,6 +65,8 @@ export interface VehicleInfo {
   mileageKm: number | null;
   /** Used cars only, e.g. «بدون رنگ». */
   bodyCondition: string | null;
+  gearbox: Gearbox | null;
+  fuel: FuelType | null;
   /** Manufacturer list price; null when none is published (imports, used cars). */
   factoryPrice: number | null;
   /** Used cars only: the band around the estimated market value. */
@@ -70,6 +81,8 @@ export interface Asset {
   nameEn?: string;
   /** Ticker or short descriptor shown next to the name. */
   symbol: string;
+  /** ISO 4217 code; currencies only. */
+  isoCode?: string;
   category: CategoryKey;
   group: string;
   unit: Unit;
@@ -82,6 +95,8 @@ export interface Asset {
   /** Display name of the data source. */
   source: string;
   rank?: number;
+  /** Market capitalisation in the asset's unit; when present it decides the rank. */
+  marketCap?: number;
   vehicle?: VehicleInfo;
   facts: AssetFact[];
   /** Aliases people type: other spellings, short names, English names. */
@@ -99,6 +114,8 @@ export interface CategoryInfo {
   label: string;
   description: string;
   to: "/crypto" | "/currencies" | "/gold" | "/cars";
+  /** Fixed length of a ranked list (top 50); unset for open-ended markets. */
+  listSize?: number;
   groups: CategoryGroup[];
   keywords: string[];
 }
