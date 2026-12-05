@@ -212,7 +212,10 @@ export function assetSubtitle(asset: Asset): string {
   }
   if (asset.category === "currency")
     return `${asset.symbol} · ${PRICE_KINDS[asset.priceKind].label}`;
-  if (asset.category === "crypto") return [asset.symbol, asset.nameEn].filter(Boolean).join(" · ");
+  if (asset.category === "crypto")
+    return [asset.symbol, asset.nameEn !== asset.symbol ? asset.nameEn : ""]
+      .filter(Boolean)
+      .join(" · ");
   return asset.symbol;
 }
 
