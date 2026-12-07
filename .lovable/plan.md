@@ -3,7 +3,7 @@
 ## Scope and approval boundary
 Planning only. Keep the existing Persian frontend, routes, layout, brand, navigation and working features. No migrations, provider requests, market price imports, schedules, account pages or admin screens are authorised yet.
 
-The attached **BegoChand_Phase2_Backend_Plan_v2.md** is the detailed schema and implementation report. The two attached v2 Mermaid diagrams show architecture and relationships. Review these together; the earlier files without v2 were working drafts and are superseded.
+The attached **BegoChand_Phase2_Backend_Plan_v3.md** is the detailed schema and implementation report. The two attached v2 Mermaid diagrams show architecture and relationships. Review these together; earlier report versions and unversioned diagrams were working drafts and are superseded.
 
 ## Architecture to approve
 - Existing browser → TanStack server read functions → bounded, licensed PostgreSQL read RPCs → Supabase data. No browser calls to provider APIs.
@@ -54,11 +54,11 @@ Keep repository.ts as the single UI data seam. Add async server wrappers/query s
 6. Other licensed feeds: each currency market, Iranian/global metals and vehicle meanings independently tested.
 7. Repository/route cutover: existing routing/market regression tests and visitor readback on mobile/desktop, both themes and real outage states.
 8. Operational hardening: monitoring, approved SQL-only maintenance/retention, restore rehearsal, abuse/load checks; admin screens require separate scope approval.
-9. Optional accounts/alerts: sign-in choice, owner isolation and actual authenticated save/readback; durable crossing/outbox retry tests. New UI/delivery costs require separate approval.
+9. Optional accounts/alerts: selected email/password sign-in, owner isolation and actual authenticated save/readback; durable crossing/outbox retry tests. New UI/delivery costs require separate approval.
 
 Each detailed phase in the attached report includes objective, database changes, functions, security, tests and completion criteria. No prices are inserted as part of planning, and implementation must not place test prices into the connected production database.
 
 ## Open decisions
-Providers and contractual rights; exact exchange-centre market definition/label; source timestamp/unit/quote-side conventions; freshness and update windows; fallback priorities; car estimate methodology/cohorts; scheduler and costs; retention/budget; separate test environment and backup recovery targets; public rate-limit protection. Sign-in and alert delivery are later choices, not blockers for reviewing the public-price architecture.
+Providers and contractual rights; exact exchange-centre market definition/label; source timestamp/unit/quote-side conventions; freshness and update windows; fallback priorities; car estimate methodology/cohorts; scheduler and costs; retention/budget; separate test environment and backup recovery targets; public rate-limit protection. Email-and-password sign-in is selected for future Supabase Auth accounts, not implemented. Email verification/reset, password policy and delivery setup will be reviewed before account launch. Alert delivery remains a later choice, not a blocker for reviewing the public-price architecture.
 
 Approval of this architecture is not permission to invent providers, spend money, publish new screens or import demo prices. Implementation begins only after your architecture/schema approval, with unresolved dependencies held.
